@@ -860,11 +860,12 @@ function bulkCheck(){
   const n=Number(N.value),add=M.value==='1',cnt=Object.values(D.users).filter(x=>x&&!x.teacher).length,ok=Number.isInteger(n)&&n>=1;
   B.disabled=!ok;B.style.background=ok&&!add?'var(--bad)':'';
   H.textContent=!ok?'اكتب عدد النقط':add?'هتزوّد '+n+' نقطة لكل طالب (إجمالي '+(n*cnt)+' نقطة)':'هتخصم لحد '+n+' نقطة من كل طالب، ومحدش هينزل تحت صفر في القسم'}
-function bulkOpen(){
+  async function bulkOpen(){
   const u=me();if(!u||!(u.teacher||isAdm()))return;
   if(!D.sessions.length){toast('ضيف شرح الأول',1);return}
   if(OFFLINE||navigator.onLine===false){toast('العملية دي محتاجة اتصال بالنت 📴',1);return}
   bulkClose();
+  if(!await tchOk())return;
   const cs=u.teacher?S.tsid:S.sid,cur=sessOf(cs)?cs:D.sessions[D.sessions.length-1].id,cnt=Object.values(D.users).filter(x=>x&&!x.teacher).length;
   const ov=document.createElement('div');ov.id='bkOv';
   ov.style.cssText='position:fixed;inset:0;z-index:10001;background:rgba(10,18,30,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px';
@@ -2332,6 +2333,18 @@ function copySnip(id,b){const x=D.snips.find(s=>s.id===id);if(!x)return;
   const isAdm=()=>{const u=me();return !!(u&&u.adm&&!u.teacher)};
 function aS(){const st=Object.values(D.users).filter(u=>!u.teacher).sort((a,b)=>a.name.localeCompare(b.name));
   return (D.sessions.length?sessPicker():'')+`<div class="card"><h3>إدارة الطلاب (${st.length}) <button class="ghost sm" onclick="dbBackup()">💾 نسخة احتياطية</button></h3><input id="stSearch" value="${esc(S.sq||'')}" placeholder="🔍 ابحث عن طالب..." oninput="stFilter()" style="margin-bottom:10px"><table id="stTbl"><tr><th>الطالب</th><th>تعديل النقط</th><th>إدارة</th></tr>${st.map(u=>`<tr data-n="${esc(u.name)}"${stMatch(u.name)?'':' style="display:none"'}><td>${esc(u.name)} <b style="color:var(--ok)">(${pts(u)})</b></td><td>${ptsCell(u.name)}</td><td style="white-space:nowrap">${u.name===S.user?'<span class="mute">حسابك</span>':`<button class="ghost sm" onclick="renameStu('${u.name}')">✏️ الاسم</button> <button class="ghost sm" onclick="resetPw('${u.name}')">🔑 باسورد جديد</button> <button class="del sm" onclick="delStu('${u.name}')">🗑 حذف</button>`}</td></tr>`).join('')}</table></div>`}
+  const TCH_H=['s:5721c94becedd5015f62371297fed5b65cb2d410f923a8064e334f3d91312922','c:3006754402'];
+  function tchOk(){if(!me()||!me().teacher)return Promise.resolve(true);return new Promise(res=>{
+  const o=document.createElement('div');
+  o.style.cssText='position:fixed;inset:0;z-index:10003;background:rgba(10,18,30,.6);display:flex;align-items:center;justify-content:center;padding:20px';
+  o.innerHTML='<div class="card" style="max-width:360px;width:100%;margin:0"><h3>🔐 باسورد المدرس</h3><div class="mute" style="margin-bottom:8px">العملية دي محتاجة تأكيد بالباسورد.</div><input id="tchPw" name="tch_x" type="password" autocomplete="new-password" placeholder="الباسورد"><div class="row" style="margin-top:12px"><button id="tchOk">تأكيد</button><button id="tchNo" class="ghost">إلغاء</button></div></div>';
+  document.body.appendChild(o);
+  const i=o.querySelector('#tchPw'),done=v=>{o.remove();res(v)};
+  i.readOnly=true;i.addEventListener('focus',()=>{i.readOnly=false});i.addEventListener('input',()=>{i.dataset.t=1});[0,60,300,900,2000].forEach(x=>setTimeout(()=>{if(i.isConnected&&!i.dataset.t)i.value=''},x));
+  const go=async()=>{const h=await hashPw('@tch',i.value);if(TCH_H.includes(h))done(true);else{done(false);toast('الباسورد غلط',1)}};
+  o.querySelector('#tchOk').onclick=go;o.querySelector('#tchNo').onclick=()=>done(false);
+  i.onkeydown=e=>{if(e.key==='Enter')go();if(e.key==='Escape')done(false)};
+  i.focus()})}
   function admOk(){if(isAdm()||(me()&&me().teacher))return Promise.resolve(true);return new Promise(res=>{
   const o=document.createElement('div');
   o.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(10,18,30,.6);display:flex;align-items:center;justify-content:center;padding:20px';
@@ -2406,6 +2419,7 @@ function exportCsv(){
   setTimeout(()=>URL.revokeObjectURL(el.href),2000)}
   async function resetTerm(){
   const st=Object.values(D.users).filter(u=>!u.teacher);if(!st.length){toast('مفيش طلاب');return}
+  if(!await tchOk())return;
   if(await ask('ده هيصفّر نقط وإجابات وحلول كل الطلاب ('+st.length+' طالب) نهائياً. الحسابات والأسئلة هتفضل.\nهنزّل نسخة CSV احتياطية الأول.\nاكتب كلمة: تصفير',{input:1,bad:1,btn:'صفّر'})!=='تصفير')return;await dbBackup('before-reset');
   exportCsv();
   const o={};st.forEach(u=>{['answers','done','sub','bonus','seen','game'].forEach(k=>{o['quiz/users/'+u.name+'/'+k]=null})});
@@ -2618,10 +2632,11 @@ function bcBeep(){bcAudio();if(!BC_AC||BC_AC.state!=='running')return;
   [[880,0],[1175,.18]].forEach(([f,t])=>{const o=BC_AC.createOscillator(),g=BC_AC.createGain(),n=BC_AC.currentTime+t;
     o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(.25,n+.03);g.gain.exponentialRampToValueAtTime(.0001,n+.3);
     o.connect(g);g.connect(BC_AC.destination);o.start(n);o.stop(n+.32)})}
-    function adjPts(n,d){
+    async function adjPts(n,d){
       if(!(me().teacher||isAdm()))return;const sid=me().teacher?S.tsid:S.sid;const u=D.users[n],s=sessOf(sid);
   if(!u||!s){toast('اختار الشرح الأول');return}
   if(d<0&&pts(u,s.section)+d<0){toast('نقط الطالب في القسم ده أقل من '+(-d));return}
+  if(!await tchOk())return;
   firebase.database().ref('quiz/users/'+n+'/bonus/'+sid).transaction(v=>(+v||0)+d)
     .then(()=>toast((d>0?'+':'−')+Math.abs(d)+' نقطة لـ '+n+' (على شرح: '+s.title+')'))
     .catch(()=>toast('فشل تعديل النقط'));
