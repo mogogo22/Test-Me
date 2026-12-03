@@ -1396,6 +1396,7 @@ function labView(){
   return h+cs.map(c=>{const s=(u.sub||{})[c.id],k=S.user+'|'+c.id,done=!!u.done[c.id]&&!!(s&&s.st==='ok'),pend=s&&s.st==='pending',lock=done||pend;
     const st=done?`<div class="why">🎉 عاش! المدرس قبل حلك. +${(me().cp||{})[c.id]??POINTS_C} نقطة${s&&s.note?'<br>ملاحظة المدرس: '+ltr(s.note):''}</div>`
       :pend?'<div class="why">⏳ اتبعت للمدرس. اشرب مايه لحد ما يراجعه 😄.</div>'
+      :s&&s.st==='ret'?'<div class="why bad">↩️ المدرس رجّع التمرين ده، كوده القديم قدامك. راجعه وابعته تاني.</div>'
       :s&&s.st==='bad'?`<div class="why bad">✘ المدرس رفض الحل المرة دي ومفيش نقاط، بس ولا يهمك.<br>السبب: ${ltr(s.note||'-')}<br>عدّل الكود وابعته تاني.</div>`:'';
       return foldCard('c:'+c.id,ltr(c.title),c.task,(done?'<span class="tag" style="color:var(--ok)">تم +'+((me().cp||{})[c.id]??POINTS_C)+'</span>':pend?'<span class="tag">⏳ مستني المراجعة</span>':s&&s.st==='bad'?'<span class="tag" style="color:var(--bad)">✘ مرفوض</span>':''),'',`<p>${ltr(c.task)}</p>${st}
       ${labEd(c,k,s,lock)}
@@ -2186,13 +2187,18 @@ function aiCopyCode(n){navigator.clipboard.writeText(AI.codes[n]||'').then(()=>t
   new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});fix()})();
 function teacherView(){
   const tabs=[['t-q','أسئلة'],['t-c','تمارين كود'],['t-v','مراجعة'+(pc()?' ('+pc()+')':'')],['t-s','كودات'],['t-pg','🧪 المحرر'],['t-r','النتائج'],['t-a','📂 حلول الطلاب'],['t-x','📝 الامتحانات'],['t-ai','🤖 مساعد الشرح'],['t-an','📊 تحليل الفصل'],['t-g','💬 الجروبات'+chBadgeTxt()]];
-  return hdr(`<span class="chip">لوحة المدرس</span><button class="ghost sm" onclick="bulkOpen()">⚡ نقط للكل</button><span class="chip" id="bcCnt">${bcCountText()}</span>`)+bcCard()+shCard()+`<div class="card"><h3>الشرح الحالي</h3><div class="row"><select style="flex:1;min-width:200px" onchange="S.tsid=this.value;render()">${D.sessions.map(s=>`<option value="${s.id}" ${s.id===S.tsid?'selected':''}>${esc(s.section)} - ${esc(s.title)}</option>`).join('')}</select><button class="ghost" onclick="$('#ns').style.display='block'">+ شرح جديد</button><button class="del" onclick="delSess()">حذف الشرح</button></div>
+  return hdr(`<span class="chip">لوحة المدرس</span><button class="ghost sm" onclick="bulkOpen()">⚡ نقط للكل</button><span class="chip" id="bcCnt">${bcCountText()}</span>`)+bcCard()+shCard()+`<div class="card"><h3>الشرح الحالي</h3><div class="row"><select style="flex:1;min-width:200px" onchange="S.tsid=this.value;render()">${D.sessions.map(s=>`<option value="${s.id}" ${s.id===S.tsid?'selected':''}>${esc(s.section)} - ${esc(s.title)}</option>`).join('')}</select><button class="ghost" onclick="$('#ns').style.display='block'">+ شرح جديد</button><button class="ghost" onclick="editSess()">✏️ تعديل الاسم</button><button class="del" onclick="delSess()">حذف الشرح</button></div>
   <div id="ns" style="display:none;margin-top:10px" class="grid2"><div><label>اسم القسم</label><input id="nsec" list="secs" placeholder="مثال: أساسيات Java"><datalist id="secs">${sections().map(s=>`<option value="${esc(s)}">`).join('')}</datalist></div><div><label>عنوان الشرح</label><input id="nti" placeholder="مثال: الحلقات التكرارية"></div><button onclick="addSess()">حفظ الشرح</button></div></div>
     ${tabsHtml(tabs)}`+
   ({'t-q':tQ,'t-c':tC,'t-v':tV,'t-s':tS,'t-pg':pgView,'t-r':tR,'t-a':tA,'t-x':tX,'t-ai':aiView,'t-an':tAn,'t-g':chatView}[S.tab])();
 }
 async function delSess(){const s=sessOf(S.tsid);if(!s||!await ask('تمسح الشرح "'+s.title+'" بكل أسئلته وتمارينه؟'))return;await dbBackup('before-del-session');
   D.sessions=D.sessions.filter(x=>x.id!==s.id);D.questions=D.questions.filter(q=>q.sid!==s.id);D.challenges=D.challenges.filter(c=>c.sid!==s.id);S.tsid=null;DB.save();render()}
+async function editSess(){const s=sessOf(S.tsid);if(!s){toast('اختار الشرح الأول',1);return}
+  const ti=((await ask('عنوان الشرح:',{input:1,def:s.title,title:'تعديل اسم الشرح'}))||'').trim();if(!ti)return;
+  const sec=((await ask('اسم القسم (سيبه زي ما هو لو مش عايز تغيّره):',{input:1,def:s.section,title:'تعديل القسم'}))||'').trim();
+  if(ti===s.title&&(!sec||sec===s.section))return;
+  s.title=ti;if(sec)s.section=sec;DB.save();render();toast('✅ اتعدّل اسم الشرح')}
 function addSess(){const sec=$('#nsec').value.trim(),ti=$('#nti').value.trim();if(!sec||!ti)return;const id=uid('s');D.sessions.push({id,title:ti,section:sec});S.tsid=id;DB.save();render()}
 function tQ(){if(!S.tsid)return emptyCard('➕','ابدأ بإضافة شرح جديد');
   const qs=D.questions.filter(q=>q.sid===S.tsid);
@@ -2407,6 +2413,20 @@ function newPwDlg(n){return new Promise(res=>{
   const data={_meta:{at:new Date().toISOString(),tag:tag||'manual'},quiz:{users:D.users,sessions:D.sessions,questions:D.questions,challenges:D.challenges,snips:D.snips},exams:await g('exams'),exkeys:await g('exkeys'),exsub:await g('exsub')};
   const el=document.createElement('a');el.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
   el.download='backup-'+(tag||'manual')+'-'+new Date().toLocaleDateString('en-CA')+'.json';document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(el.href),3000);toast('💾 نزّلت نسخة احتياطية')}catch(e){toast('⚠️ فشلت النسخة الاحتياطية')}}
+  async function dbRestore(){
+  const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';
+  inp.onchange=async()=>{try{
+    const f=inp.files&&inp.files[0];if(!f)return;
+    const q=(JSON.parse(await f.text())||{}).quiz;if(!q)throw new Error('الملف ده مش نسخة احتياطية صح');
+    const arr=x=>Array.isArray(x)?x:Object.values(x||{}),miss=(cur,old)=>{const ids=new Set(cur.map(x=>x&&x.id));return arr(old).filter(x=>x&&x.id&&!ids.has(x.id))};
+    const ns=miss(D.sessions,q.sessions),nq=miss(D.questions,q.questions),nc=miss(D.challenges,q.challenges),nk=miss(D.snips,q.snips);
+    if(!ns.length&&!nq.length&&!nc.length&&!nk.length){toast('✅ مفيش حاجة ناقصة، كله موجود');return}
+    if(!await ask('هرجّع: '+ns.length+' شرح، '+nq.length+' سؤال، '+nc.length+' تمرين كود، '+nk.length+' كود.\nمش هلمس حسابات الطلاب ولا نقطهم ولا الامتحانات.',{title:'استرجاع من نسخة احتياطية',btn:'أيوه، رجّع'}))return;
+    await dbBackup('before-restore');
+    D.sessions=D.sessions.concat(ns);D.questions=D.questions.concat(nq);D.challenges=D.challenges.concat(nc);D.snips=D.snips.concat(nk);
+    DB.save();render();toast('✅ اتسترجع: '+ns.length+' شرح و'+nq.length+' سؤال و'+nc.length+' تمرين و'+nk.length+' كود')
+  }catch(e){toast('⚠️ فشل الاسترجاع: '+e.message,1)}};
+  inp.click()}
 function exportCsv(){
   const st=Object.values(D.users).filter(u=>!u.teacher).sort((a,b)=>pts(b)-pts(a));
   const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
@@ -2473,23 +2493,37 @@ function tV(){RV=[];Object.values(D.users).filter(u=>!u.teacher).forEach(u=>Obje
   if(!st.length)return emptyCard('👥','مفيش طلاب دخلوا لسه');
   const subs=u=>Object.entries(u.sub||{}).map(([cid,s])=>({c:D.challenges.find(x=>x.id===cid),s})).filter(x=>x.c);
   const dt=t=>t?new Date(t).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'}):'-';
-  const stl={ok:['مقبول','var(--ok)'],bad:['مرفوض','var(--bad)'],pending:['مستني مراجعة','inherit']};
+  const stl={ok:['✅ مقبول','var(--ok)'],bad:['❌ مرفوض','var(--bad)'],pending:['⏳ مستني مراجعة','#e08a1e'],ret:['↩️ اترجّع للطالب','var(--mute)']};
+  const fl=(typeof simFlags==='function')?simFlags():{};
   tA.l=st.map(u=>u.name);
   const cur=D.users[S.as];
   if(cur&&!cur.teacher){
     const l=subs(cur).sort((a,b)=>(b.s.at||0)-(a.s.at||0));tA.r=l;
-    return `<div class="card"><div class="row"><button class="ghost sm" onclick="S.as=null;render()">← رجوع</button><b style="flex:1">${esc(cur.name)}</b><span class="mute">${l.length} من ${D.challenges.length} تمرين</span></div></div>`+
+    const cnt=s=>l.filter(x=>x.s.st===s).length,tot=(cur.cp?Object.keys(cur.cp).reduce((a,k)=>a+(l.some(x=>x.c.id===k&&x.s.st==='ok')?+cur.cp[k]:0),0):0);
+    return `<div class="card"><div class="row"><button class="ghost sm" onclick="S.as=null;render()">← رجوع</button><b style="flex:1">${esc(cur.name)}</b><span class="mute">${l.length} من ${D.challenges.length} تمرين</span></div>
+    <div class="row" style="margin-top:10px"><span class="tag" style="color:var(--ok)">✅ ${cnt('ok')} مقبول · ${tot} نقطة</span><span class="tag" style="color:var(--bad)">❌ ${cnt('bad')} مرفوض</span><span class="tag" style="color:#e08a1e">⏳ ${cnt('pending')} مستني</span></div></div>`+
     (l.map((x,i)=>{const k='rv|'+cur.name+'|'+x.c.id,z=stl[x.s.st]||['-','inherit'];
-      return `<div class="card"><h3>${ltr(x.c.title)}<span class="tag" style="color:${z[1]}">${z[0]}</span></h3><div class="mute">${ltr(x.c.task)}</div><div class="mute" style="font-size:12px">اتبعت: ${dt(x.s.at)}${x.s.at2?' · اتراجع: '+dt(x.s.at2):''}${x.s.st==='ok'&&cur.cp&&cur.cp[x.c.id]?' · '+cur.cp[x.c.id]+' نقطة':''}</div><pre class="q-code">${esc(x.s.code)}</pre>${x.s.note?'<div class="why">ملاحظتك: '+ltr(x.s.note)+'</div>':''}<div class="row"><button class="ghost sm" onclick="tAr(${i})">شغّل الكود</button><button class="ghost sm" onclick="copyTxt(tA.r[${i}].s.code,this)">📋 نسخ الكود</button></div><div data-ok="${k}">${OUT[k]||''}</div></div>`}).join('')||emptyCard('📂','الطالب ده لسه مبعتش أي حل'));
+      return `<div class="card" style="border-inline-start:5px solid ${z[1]}"><h3>${ltr(x.c.title)}<span class="tag" style="color:${z[1]};border-color:${z[1]};margin-inline-start:8px">${z[0]}</span>${fl[x.c.id+'|'+cur.name]?`<span class="simflag" style="margin-inline-start:8px" title="متشابه مع ${esc(fl[x.c.id+'|'+cur.name].n)}">🚩 متشابه مع ${esc(fl[x.c.id+'|'+cur.name].n)}</span>`:''}</h3><div class="mute">${ltr(x.c.task)}</div><div class="mute" style="font-size:12px">اتبعت: ${dt(x.s.at)}${x.s.at2?' · اتراجع: '+dt(x.s.at2):''}${x.s.st==='ok'&&cur.cp&&cur.cp[x.c.id]?' · '+cur.cp[x.c.id]+' نقطة':''}</div><pre class="q-code">${esc(x.s.code)}</pre>${x.s.note?'<div class="why">ملاحظتك: '+ltr(x.s.note)+'</div>':''}<div class="row"><button class="ghost sm" onclick="tAr(${i})">شغّل الكود</button><button class="ghost sm" onclick="copyTxt(tA.r[${i}].s.code,this)">📋 نسخ الكود</button>${x.s.st==='ok'||x.s.st==='bad'?`<button class="del sm" onclick="tAback(${i})">↩️ إرجاع الإجابة</button>`:''}</div><div data-ok="${k}">${OUT[k]||''}</div></div>`}).join('')||emptyCard('📂','الطالب ده لسه مبعتش أي حل'));
   }
   return `<div class="card"><h3>حلول الطلاب في التمارين</h3><div class="exscroll"><table><tr><th>الطالب</th><th>المقبول</th><th>المرفوض</th><th>مستني</th><th>آخر إرسال</th><th></th></tr>${st.map((u,i)=>{const l=subs(u),n=s=>l.filter(x=>x.s.st===s).length,last=Math.max(0,...l.map(x=>x.s.at||0));
-    return `<tr><td>${esc(u.name)}</td><td>${n('ok')}/${D.challenges.length}</td><td>${n('bad')}</td><td>${n('pending')}</td><td>${last?dt(last):'-'}</td><td><button class="sm" onclick="S.as=tA.l[${i}];render()">عرض الحلول</button></td></tr>`}).join('')}</table></div></div>`}
+    return `<tr><td>${esc(u.name)}</td><td>${n('ok')}/${D.challenges.length}</td><td>${n('bad')}</td><td>${n('pending')?'<span class="tag" style="color:#e08a1e;border-color:#e08a1e">'+n('pending')+'</span>':'0'}</td><td>${last?dt(last):'-'}</td><td><button class="sm" onclick="S.as=tA.l[${i}];render()">عرض الحلول</button></td></tr>`}).join('')}</table></div></div>`}
     function tAr(i){const x=tA.r[i];if(x)conStart('rv|'+S.as+'|'+x.c.id,lrun(x.s))}
+    async function tAback(i){
+      if(!(me().teacher||hasP('r')||isAdm()))return;
+      const x=tA.r[i],n=S.as,u=D.users[n];if(!x||!u)return;
+      const was=x.s.st==='ok';
+      if(!await ask(was?'ترجّع حل '+n+' في «'+x.c.title+'»؟\nالقبول والنقط ('+((u.cp||{})[x.c.id]??POINTS_C)+') هيتشالوا والتمرين يبقى لسه ما اتحلش عنده. كوده هيفضل ظاهرله يعدّله ويبعته تاني.':'ترجّع حل '+n+' في «'+x.c.title+'»؟ التمرين هيبقى لسه ما اتحلش عنده.',{title:'إرجاع الإجابة',btn:'أيوه، رجّعها'}))return;
+      DB.saving=true;setTimeout(()=>DB.saving=false,100);
+      const s=Object.assign({},u.sub[x.c.id],{st:'ret',at2:Date.now(),note:''});
+      u.sub[x.c.id]=s;if(u.done)delete u.done[x.c.id];if(u.cp)delete u.cp[x.c.id];
+      const b='quiz/users/'+n+'/',m={};m[b+'sub/'+x.c.id]=s;m[b+'done/'+x.c.id]=null;m[b+'cp/'+x.c.id]=null;
+      firebase.database().ref().update(m).catch(()=>toast('⚠️ مقدرتش أحفظ. اتأكد من النت.',1));
+      render();toast('↩️ اتراجع حل '+n)}
 function tR(){const st=Object.values(D.users).filter(u=>!u.teacher);if(!st.length)return emptyCard('👥','مفيش طلاب دخلوا لسه','هيظهروا هنا أول ما يسجّلوا');
   const rows=st.map(u=>{const a=Object.values(u.answers),ok=a.filter(x=>x.ok).length;return{n:u.name,p:pts(u),n2:a.length,acc:a.length?Math.round(ok/a.length*100):0}}).sort((a,b)=>b.p-a.p||(b.n==='mogo')-(a.n==='mogo'));
   const hard=D.questions.map(q=>{let n=0,w=0;st.forEach(u=>{const a=u.answers[q.id];if(a){n++;if(!a.ok)w++}});return{q,n,w}}).filter(x=>x.n&&x.w).sort((a,b)=>b.w/b.n-a.w/a.n).slice(0,5);
   return rvCard()+`<div class="card"><h3>الطلاب</h3><input id="stSearch" value="${esc(S.sq||'')}" placeholder="🔍 ابحث عن طالب..." oninput="stFilter()" style="margin-bottom:10px"><table id="stTbl"><tr><th>الطالب</th><th>النقط</th><th>أجاب</th><th>الدقة</th><th>تعديل النقط</th><th>إدارة</th></tr>${rows.map(r=>`<tr data-n="${esc(r.n)}"${stMatch(r.n)?'':' style="display:none"'}><td>${nameTag(r.n,r.p)}</td><td>${r.p}</td><td>${r.n2}</td><td>${r.acc}%</td><td>${ptsCell(r.n)}</td><td style="white-space:nowrap"><button class="ghost sm" onclick="renameStu('${r.n}')">✏️ الاسم</button> <button class="ghost sm" onclick="resetPw('${r.n}')">🔑 باسورد جديد</button> <button class="del sm" onclick="delStu('${r.n}')">🗑 حذف</button></td></tr>`).join('')}</table></div>
-  <div class="card"><h3>النتائج والترم</h3><div class="row"><button class="ghost sm" onclick="exportCsv()">⬇️ تصدير النتائج (CSV)</button><button class="ghost sm" onclick="dbBackup()">💾 نسخة احتياطية (JSON)</button><button class="del sm" onclick="resetTerm()">🧹 تصفير الترم</button></div></div>
+  <div class="card"><h3>النتائج والترم</h3><div class="row"><button class="ghost sm" onclick="exportCsv()">⬇️ تصدير النتائج (CSV)</button><button class="ghost sm" onclick="dbBackup()">💾 نسخة احتياطية (JSON)</button><button class="ghost sm" onclick="dbRestore()">♻️ استرجاع من نسخة</button><button class="del sm" onclick="resetTerm()">🧹 تصفير الترم</button></div></div>
   <div class="card"><h3>أصعب الأسئلة على الفصل</h3>${hard.map(h=>`<div class="weak"><span class="tag">${esc(h.q.topic)}</span><div>${fmt(h.q.text)}</div><div class="mute">${h.w} من ${h.n} غلطوا فيه</div></div>`).join('')||'<span class="mute">لسه مفيش بيانات كفاية.</span>'}</div>`}
 
   /* ===== حضور الطلاب + رسالة المدرس ===== */
@@ -3052,7 +3086,7 @@ let RVL=[],RVP=0;
 const RVQR=['راجع الأقواس والفواصل المنقوطة ;','الكود مش بيطبع المطلوب، اقرا التمرين تاني.','حاول تختصر الحل أكتر.','اتأكد من أسماء المتغيرات والشروط.','حل ممتاز 👏','لاحظت تشابه كبير مع حل زميلك، اكتبه بنفسك.'];
 function tV(){RV=[];Object.values(D.users).filter(u=>!u.teacher).forEach(u=>Object.entries(u.sub||{}).forEach(([cid,s])=>{const c=D.challenges.find(x=>x.id===cid);if(c)RV.push({n:u.name,c,s})}));
   const flt=S.rvf||'',all=RV.map((r,i)=>[r,i]).filter(x=>x[0].s.st==='pending'&&(me().teacher||isSup()||x[0].n!==S.user)),cnt={};all.forEach(([r])=>{cnt[r.c.id]=(cnt[r.c.id]||0)+1});
-  const pend=all.filter(x=>!flt||x[0].c.id===flt).sort((a,b)=>a[0].s.at-b[0].s.at),old=RV.filter(r=>r.s.st!=='pending'&&!r.s.hid).sort((a,b)=>(b.s.at2||0)-(a.s.at2||0)),fl=simFlags(),dp=Math.min(POINTS_C,Math.max(1,Math.floor(+S.rvdp)||POINTS_C));
+  const pend=all.filter(x=>!flt||x[0].c.id===flt).sort((a,b)=>a[0].s.at-b[0].s.at),old=RV.filter(r=>r.s.st!=='pending'&&r.s.st!=='ret'&&!r.s.hid).sort((a,b)=>(b.s.at2||0)-(a.s.at2||0)),fl=simFlags(),dp=Math.min(POINTS_C,Math.max(1,Math.floor(+S.rvdp)||POINTS_C));
   RVL=pend.map(x=>x[1]);if(RVP>=RVL.length)RVP=Math.max(0,RVL.length-1);
   const nb=pend.filter(([r])=>!fl[r.c.id+'|'+r.n]).length;
   return `<div class="card"><h3>مستني مراجعتك (${pend.length}${flt?' من '+all.length:''})</h3>
