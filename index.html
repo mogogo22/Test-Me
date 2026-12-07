@@ -1124,19 +1124,19 @@ function admGateGo(){const v=$('#gpw').value;if(v===ADM_GATE_PW){GATE_TRIES=0;AD
 function logout(){ADMGATE=false;S.user=null;try{localStorage.removeItem(SESSION_KEY)}catch(e){}render()}
 
 /* ---------- الطالب ---------- */
-const TMAIN=new Set(['quiz','lab','snip','pg','board','rep','game','xres','chat']);
+const TMAIN=new Set(['quiz','lab','snip','pg','board','rep','game','xres','chat','learn']);
 const tabBtn=t=>`<button class="tab ${S.tab===t[0]?'on':''}" onclick="S.tab='${t[0]}';render()">${t[1]}</button>`;
 function tabsHtml(tabs){const main=tabs.filter(t=>TMAIN.has(t[0])||/^t-/.test(t[0])),extra=tabs.filter(t=>!(TMAIN.has(t[0])||/^t-/.test(t[0])));
   return `<div class="tabs">${main.map(tabBtn).join('')}</div>`+(extra.length?`<div class="tabs tabs2" data-t="${isAdm()?'👑 أدوات الإدارة':'🛠 صلاحياتك'}">${extra.map(tabBtn).join('')}</div>`:'')}
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'.tabs:has(+.tabs2){margin-bottom:8px}.tabs2{flex-wrap:wrap;align-items:center;gap:6px;padding:6px 10px}.tabs2::after{display:none}.tabs2::before{content:attr(data-t);font-size:12px;font-weight:800;color:var(--mute);padding:0 6px;white-space:nowrap}.tabs2 .tab{flex:0 0 auto!important;flex-direction:row;gap:6px!important;padding:7px 14px!important;white-space:nowrap;font-size:13px!important;line-height:1.3;border-radius:999px}.tabs2 .tab::before{font-size:16px!important}.tabs2 .tab.on{box-shadow:none!important;background:color-mix(in srgb,var(--java) 18%,transparent)!important;color:var(--ink)}'}));
 function studentView(){
   const u=me(),p=pts(u),lv=level(p),inLv=p%XP_LEVEL,T=tier(lv),N=tier(lv+1);
-  const tabs=[['quiz','الأسئلة'],['lab','تمرين كود'],['snip','كودات'],['pg','🧪 المحرر'],['board','الترتيب'],['rep','تقريري'],['game','🏆 بطولة'],['chat','💬 الجروبات'+chBadgeTxt()]].concat(Object.values(EX).some(e=>e.pub)?[['xres','📊 نتايج الامتحان']]:[]).concat(isMod()?[['m-q','🛡️ إدارة الأسئلة']]:[]).concat(isAdm()?[['a-s','👑 إدارة الطلاب'],['a-c','📂 حلول الطلاب'],['a-q','➕ أسئلة']]:[]).concat(isQA()&&!isAdm()?[['a-q','➕ أسئلة']]:[]).concat(hasP('s')?[['a-k','📋 إضافة كودات']]:[]).concat(hasP('c')?[['a-x','💻 إضافة تمارين كود']]:[]).concat(hasP('r')?[['a-r','✅ مراجعة']]:[]).concat(isSup()?[['a-p','🔐 الصلاحيات']]:[]);
+  const tabs=[['quiz','الأسئلة'],['lab','تمرين كود'],['snip','كودات'],['pg','🧪 المحرر'],['board','الترتيب'],['rep','تقريري'],['learn','🎮 تعلّم'],['game','🏆 بطولة'],['chat','💬 الجروبات'+chBadgeTxt()]].concat(Object.values(EX).some(e=>e.pub)?[['xres','📊 نتايج الامتحان']]:[]).concat(isMod()?[['m-q','🛡️ إدارة الأسئلة']]:[]).concat(isAdm()?[['a-s','👑 إدارة الطلاب'],['a-c','📂 حلول الطلاب'],['a-q','➕ أسئلة']]:[]).concat(isQA()&&!isAdm()?[['a-q','➕ أسئلة']]:[]).concat(hasP('s')?[['a-k','📋 إضافة كودات']]:[]).concat(hasP('c')?[['a-x','💻 إضافة تمارين كود']]:[]).concat(hasP('r')?[['a-r','✅ مراجعة']]:[]).concat(isSup()?[['a-p','🔐 الصلاحيات']]:[]);
   return hdr(`<span class="av g${T.g}" style="--c:${T.c};--c2:${T.c2}">${esc(u.name.slice(0,1).toUpperCase())}</span><div class="who"><span class="nm t${T.i} g${T.g}" style="--c:${T.c};--c2:${T.c2}"><b>${esc(u.name)}</b></span><span class="ttl g${T.g}" style="--c:${T.c};--c2:${T.c2}" data-o="${T.o}">${T.e} ${T.t}</span></div><span class="sp"></span>${isMod()?'<span class="chip">🛡️ مساعد</span>':''}<span class="chip">المستوى ${lv}</span><span class="chip"><b class="cnt" data-k="pts" data-n="${p}">${p}</b> نقطة</span>`)+
   `<div class="tip" id="tip">${esc(tipFor())}</div>${isAdm()?bcCard()+shCard():''}
   <div class="card"><div class="row"><span class="mute">التقدم للمستوى ${lv+1}${N.i!==T.i?' — لقب «'+N.t+'» بيستناك':''}</span><div class="sp"></div><span class="mute">${inLv}/${XP_LEVEL}</span><button class="ghost sm" onclick="donOpen()">🎁 تبرع بنقط</button><button class="ghost sm" onclick="donTop()">🏆 أكتر المتبرعين</button>${isAdm()?'<button class="ghost sm" onclick="bulkOpen()">⚡ نقط للكل</button>':''}</div><div class="bar"><b style="width:${inLv/XP_LEVEL*100}%"></b></div></div>${dailyCard()}
   ${tabsHtml(tabs)}`+
-  ({quiz:quizView,lab:labView,snip:snipView,pg:pgView,xres:exResView,'m-q':mQ,'a-s':aS,'a-c':tA,'a-q':aQ,'a-k':aK,'a-x':aX,'a-p':aP,'a-r':tV,board:boardView,rep:repView,game:tqView,chat:chatView}[S.tab])();
+  ({quiz:quizView,lab:labView,snip:snipView,pg:pgView,xres:exResView,'m-q':mQ,'a-s':aS,'a-c':tA,'a-q':aQ,'a-k':aK,'a-x':aX,'a-p':aP,'a-r':tV,board:boardView,rep:repView,learn:learnView,game:tqView,chat:chatView}[S.tab])();
 }
 /* ===== 💬 الجروبات (شكل واتساب) ===== */
 const CH={g:{},msgs:[],typ:{},at:null,draft:'',code:0,rp:null,ready:0,sb:0};
@@ -3383,6 +3383,754 @@ function tqHtml(){TQ.tm=null;const now=tqNow(),id=tqMine();
    +'<div class="tqbr">'+br+'</div>'+(nt?'<div class="mute" style="text-align:center;margin-bottom:8px">'+nt+'</div>':'')+tqBody(id,fm.mid,fm,now)
    +(!S0.champ&&fm.winner?'<div class="mute" style="text-align:center;margin-top:10px">استنى باقي المباريات، والجولة الجاية بتبدأ بعدها 🔥</div>':'')
    +(host?'<div style="margin-top:10px"><button class="del sm" onclick="tqCancel(\''+id+'\')">إنهاء البطولة</button></div>':'')+'</div>'}
+   /* ===== 🎮 تعلّم جافا باللعب (وحدة المصفوفات) — ابدأ اللصق من هنا ===== */
+const LRN_KW=/^(int|double|boolean|char|String|new|for|if|else|while|return|public|static|void|class|true|false|null|import)$/;
+function lrnHl(src){return String(src).replace(/("(?:\\.|[^"\\])*")|(\/\/[^\n]*)|([A-Za-z_]\w*)|(\d+)|([\s\S])/g,(m,s,c,w,n,o)=>{
+  if(s)return '<i class="hs">'+esc(s)+'</i>';if(c)return '<i class="hc">'+esc(c)+'</i>';
+  if(w)return LRN_KW.test(w)?'<i class="hk">'+w+'</i>':w;if(n)return '<i class="hn">'+n+'</i>';return esc(o)})}
+const lrnCode=c=>'<pre class="lncode" dir="ltr">'+lrnHl(c)+'</pre>';
+
+/* ---------- الأصوات (متولّدة بالكود، مفيش ملفات) ---------- */
+let LRN_AC=null,LRN_MUTE=false;try{LRN_MUTE=localStorage.getItem('lrnMute')==='1'}catch(e){}
+function lrnCtx(){try{if(!LRN_AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;LRN_AC=new C()}if(LRN_AC.state==='suspended')LRN_AC.resume();return LRN_AC}catch(e){return null}}
+function lrnTone(a,f,t,d,ty,v,f2){const o=a.createOscillator(),g=a.createGain(),s=a.currentTime+t;o.type=ty||'sine';o.frequency.setValueAtTime(f,s);if(f2)o.frequency.exponentialRampToValueAtTime(f2,s+d);g.gain.setValueAtTime(0.0001,s);g.gain.exponentialRampToValueAtTime(v||.15,s+.01);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g);g.connect(a.destination);o.start(s);o.stop(s+d+.02)}
+function lrnNoise(a,t,d,v){const n=Math.floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);const s=a.createBufferSource(),g=a.createGain();s.buffer=b;g.gain.value=v||.3;s.connect(g);g.connect(a.destination);s.start(a.currentTime+t)}
+function lrnSnd(k,c){if(LRN_MUTE)return;const a=lrnCtx();if(!a)return;const N=n=>523.25*Math.pow(2,n/12);try{
+  if(k==='tap')lrnTone(a,700,0,.05,'square',.05);
+  else if(k==='ok'){const b=Math.min(c||0,9);lrnTone(a,N(b),0,.12,'triangle',.18);lrnTone(a,N(b+4),.09,.16,'triangle',.18);if(b>=3)lrnTone(a,N(b+7),.18,.2,'triangle',.15)}
+  else if(k==='bad'){lrnTone(a,220,0,.22,'sawtooth',.12,110);lrnTone(a,165,.12,.25,'sawtooth',.1,80)}
+  else if(k==='coin'){lrnTone(a,988,0,.07,'square',.08);lrnTone(a,1319,.07,.2,'square',.08)}
+  else if(k==='heart'){[392,330,262].forEach((f,i)=>lrnTone(a,f,i*.1,.18,'sine',.16))}
+  else if(k==='combo'){[0,4,7,12].forEach((n,i)=>lrnTone(a,N(n+5),i*.07,.14,'square',.08))}
+  else if(k==='boom'){lrnNoise(a,0,.45,.5);lrnTone(a,90,0,.4,'sine',.3,40)}
+  else if(k==='star'){lrnTone(a,N((c||1)*3+4),0,.3,'triangle',.2);lrnTone(a,N((c||1)*3+4)*2,0,.3,'sine',.08)}
+  else if(k==='win'){[0,4,7,12,16,19,24].forEach((n,i)=>lrnTone(a,N(n),i*.09,.28,'triangle',.18))}
+  else if(k==='rank'){[0,7,12,19].forEach((n,i)=>lrnTone(a,N(n),i*.12,.4,'square',.07))}
+  else if(k==='pop')lrnTone(a,400,0,.1,'sine',.15,900)}catch(e){}}
+function lrnVib(p){try{if(!LRN_MUTE&&navigator.vibrate)navigator.vibrate(p)}catch(e){}}
+function lrnMute(){LRN_MUTE=!LRN_MUTE;try{localStorage.setItem('lrnMute',LRN_MUTE?'1':'0')}catch(e){}lrnSnd('pop');lrnPaint()}
+function lrnFly(t,c){try{const e=document.createElement('div');e.className='lnfly '+(c||'');e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),1250)}catch(x){}}
+function lrnFlash(c){try{const e=document.createElement('div');e.className='lnflash '+c;document.body.appendChild(e);setTimeout(()=>e.remove(),450)}catch(x){}}
+const LRN_RK=[[0,'🥚','بيضة جديدة'],[150,'🐣','كتكوت مبرمج'],[400,'🐥','مبتدئ شاطر'],[800,'💻','مبرمج صغير'],[1400,'⚡','مبرمج جامد'],[2200,'🏆','محترف'],[3200,'👑','أسطورة الجافا']];
+function lrnRank(xp){let i=0;LRN_RK.forEach((r,k)=>{if(xp>=r[0])i=k});const n=LRN_RK[i+1];return{i,r:LRN_RK[i],n,pct:n?Math.round((xp-LRN_RK[i][0])/(n[0]-LRN_RK[i][0])*100):100}}
+
+/* ---------- المحتوى ---------- */
+const LRN_U=[{id:'arr',t:'المصفوفات (Arrays)',e:'📦',c:'#e08a1e',lessons:[
+{id:'arr1',t:'يعني إيه أري؟',e:'🥚',g:'🗂️ لعبة فرز الأنواع',s:[
+ {k:'tell',d:'<b>طيب إيه اللي بيحصل جوه الكمبيوتر؟</b><br>لما تكتب <b dir="ltr">int[] ages = {12, 15, 9, 14};</b> الكمبيوتر بيحجز 4 خانات <b>ورا بعض</b>، وكل خانة مكانها ثابت.<br><br><b>النقطة المهمة:</b> كل الخانات لازم تبقى من <b>نوع واحد</b>. يعني أري <b dir="ltr">int[]</b> مينفعش تحط فيه كلمة، زي علبة البيض مينفعش تحط فيها طماطم 🍅<br><br><b>الأقواس [ ] معناها إيه؟</b> معناها "ده أري، مش رقم واحد". من غيرها <b dir="ltr">int ages</b> يبقى رقم واحد بس.<br><br><b>فكّر كده:</b> لو عندك درجات 30 طالب، هتعمل 30 متغير ولا أري واحد فيه 30 خانة؟ الأري أسهل بكتير.',h:'📦 الأري = علبة بيض',b:'تخيّل علبة بيض فيها <b>6 خانات</b> جنب بعض. العلبة ليها <b>اسم واحد</b>، وكل خانة فيها بيضة.<br>الأري (<b dir="ltr">Array</b>) نفس الفكرة بالظبط: <b>اسم واحد</b> بيشيل <b>قيم كتير</b> ورا بعض، وكل قيمة في خانة.',row:['12','15','9','14'],code:'int[] ages = {12, 15, 9, 14};',n:'ده أري اسمه <b dir="ltr">ages</b> فيه 4 أعمار.'},
+ {k:'match',q:'وصّل الكلمة بمعناها',p:[['Array','مصفوفة (علبة خانات)'],['Element','عنصر (اللي جوه الخانة)'],['Index','رقم الخانة'],['Length','عدد الخانات']]},
+ {k:'sort',q:'🗂️ لعبة الفرز: كل حاجة تروح في الأري بتاعها',bins:['int','String','boolean','double'],it:[['42','int'],['"Hello"','String'],['true','boolean'],['3.14','double'],['-7','int'],['"cat"','String']]},
+ {k:'mcq',q:'عندك درجات 30 طالب. إيه أحسن حل؟',o:['30 متغير، كل واحد باسم','أري واحد فيه 30 خانة','متغير واحد بس'],a:1,w:'الأري بيخلّيك تخزّن الـ30 درجة تحت اسم واحد وتلف عليهم بحلقة.'},
+ {k:'tell',d:'<b>السر في الأرقام.</b> كل خانة ليها رقم (0 و1 و2...)، فنقدر نخلي الكمبيوتر يعدّ بنفسه ويمر على الخانات كلها.<br><br>تخيّل عايز تزوّد 5 درجات لـ 30 طالب:<br>• من غير أري: هتكتب 30 سطر.<br>• بأري: حلقة واحدة قصيرة تلف على الكل (هنتعلمها في الدرس الرابع).<br><br>يعني الأري بيوفّر عليك وقت، وبيقلل الغلط، لأن لو عدد الطلاب زاد مش هتحتاج تغيّر الكود.',h:'😎 ليه الأري جامد؟',b:'<ul><li>اسم واحد بدل 30 اسم</li><li>تلف عليهم كلهم بحلقة في سطرين</li><li>تدوّر فيهم وترتّبهم بسهولة</li><li>كود أقصر وأنضف</li></ul>',code:'// من غير أري 😵\nint s1 = 80, s2 = 90, s3 = 70; // ...وكمان 27 متغير!\n\n// بأري 😎\nint[] scores = {80, 90, 70};'},
+ {k:'mcq',q:'ينفع أري واحد يشيل int و String مع بعض؟',o:['أيوه، عادي','لأ، كل العناصر لازم تبقى نفس النوع'],a:1,w:'الأري في جافا بيشيل نوع واحد بس: أري int كله int، وأري String كله String.'},
+ {k:'mcq',q:'كام عنصر في الأري ده؟',code:'int[] a = {5, 8, 2};',o:['2','3','8'],a:1,w:'فيه 3 قيم: 5 و 8 و 2.'}]},
+{id:'arr2',t:'الأندكس: العدّ من صفر!',e:'🔢',g:'🐹 اضرب الخُلد',s:[
+ {k:'tell',d:'<b>ليه الصفر؟</b> فكّر في رقم الخانة على إنه "بعيد قد إيه عن أول خانة".<br>• أول خانة: بعدها صفر خطوات، فرقمها <b dir="ltr">0</b>.<br>• التانية: بعدها خطوة واحدة، فرقمها <b dir="ltr">1</b>.<br>• الرابعة: بعدها 3 خطوات، فرقمها <b dir="ltr">3</b>.<br><br>زي المسطرة بالظبط: الصفر في أولها، والسنتيمتر الأول عند الرقم 1.<br><br><b>القاعدة اللي تفتكرها:</b> لو في 4 خانات، آخر رقم هو 3 (يعني العدد − 1).<br><b>أكتر غلطة:</b> تكتب <b dir="ltr">names[4]</b> وهي مش موجودة. الصح <b dir="ltr">names[3]</b>.',h:'العدّ بيبدأ من صفر 😮',b:'رقم الخانة (<b dir="ltr">Index</b>) <b>بيبدأ من 0</b> مش من 1!<br>زي الأسانسير: الدور الأرضي رقمه 0، وبعده الأول، وبعده التاني.<br>علشان كده أول عنصر هو <b dir="ltr">names[0]</b>.',row:['Ali','Sara','Omar','Nour'],ix:1,code:'String[] names = {"Ali", "Sara", "Omar", "Nour"};\nSystem.out.println(names[0]); // Ali\nSystem.out.println(names[2]); // Omar'},
+ {k:'pick',q:'اضغط على الخانة <b dir="ltr">fruits[2]</b>',code:'String[] fruits = {"apple","banana","grape","melon"};',it:[['🍎','apple'],['🍌','banana'],['🍇','grape'],['🍉','melon']],a:2,w:'بنعد من صفر: 0 تفاح، 1 موز، 2 عنب.'},
+ {k:'pick',q:'اضغط على الخانة <b dir="ltr">colors[3]</b>',code:'String[] colors = {"red","green","blue","yellow","purple"};',it:[['🔴','red'],['🟢','green'],['🔵','blue'],['🟡','yellow'],['🟣','purple']],a:3,w:'0 أحمر، 1 أخضر، 2 أزرق، 3 أصفر.'},
+ {k:'play',tag:'ضربة',cl:'🕳️',hit:'🐹',miss:'💨',code:'Hole[] holes = new Hole[5];  // 5 جحور',it:[['','0'],['','1'],['','2'],['','3'],['','4']],m:[['🔨 اضرب الخُلد اللي في holes[1]',1,1],['🔨 اضرب holes[3]',3,1],['🔨 اضرب أول جحر',0,0],['🔨 اضرب آخر جحر (الأرقام اتخبّت!)',4,0],['🔨 اضرب holes[2]',2,0]],say:(i,x,t)=>'hit(holes['+i+']);  // '+(i===t?'🐹 اتضرب!':'💨 فاضي'),ok:i=>'🐹 ضربته! holes['+i+'] صح.',no:i=>'💨 holes['+i+'] فاضي. عدّ من صفر وجرّب تاني.'},
+ {k:'mcq',q:'أري فيه 5 عناصر. رقم آخر خانة فيه كام؟',o:['5','4','6'],a:1,w:'الخانات 0 و1 و2 و3 و4، يعني آخر رقم = عدد العناصر − 1.'},
+ {k:'mcq',q:'هيطبع إيه؟',code:'int[] a = {10, 20, 30};\nSystem.out.println(a[1]);',o:['10','20','30'],a:1,w:'a[0]=10 و a[1]=20 و a[2]=30.'},
+ {k:'tell',d:'<b>الفرق بين الطول وآخر رقم:</b><br>لو <b dir="ltr">a = {10, 20, 30}</b> يبقى:<br>• <b dir="ltr">a.length</b> = 3 (عدد الخانات)<br>• آخر خانة رقمها 2 (لأن العدّ من صفر)<br><br>عشان كده آخر عنصر هو <b dir="ltr">a[a.length - 1]</b> وليس <b dir="ltr">a[a.length]</b>.<br><br><b>ليه من غير أقواس؟</b> لأن <b dir="ltr">length</b> معلومة جاهزة جوه الأري، مش أمر بينفّذه. الأقواس بتيجي مع الأوامر زي <b dir="ltr">name.length()</b> في الـ String.',h:'📏 الطول: length',b:'عدد خانات الأري بنجيبه بـ <b dir="ltr">a.length</b> <b>من غير أقواس ()</b>.<br>وعشان نجيب آخر عنصر بنكتب <b dir="ltr">a[a.length - 1]</b>.',code:'int[] a = {10, 20, 30};\nSystem.out.println(a.length);       // 3\nSystem.out.println(a[a.length-1]);  // 30 (آخر عنصر)'},
+ {k:'build',q:'رتّب الكود عشان يطبع آخر عنصر',t:['System.out.println(','a[a.length - 1]',');','a.length()','a[a.length]'],a:['System.out.println(','a[a.length - 1]',');'],w:'a.length() غلط (من غير أقواس)، و a[a.length] بره حدود الأري.'}]},
+{id:'arr3',t:'إزاي أعمل أري؟',e:'🛠️',g:'🚂 قطر الركّاب',s:[
+ {k:'tell',d:'<b>الطريقة الأولى <span dir="ltr">new int[5]</span>:</b> بتقول للكمبيوتر "احجزلي 5 خانات". هو بيملاها قيمة افتراضية:<br>• <b dir="ltr">int</b> ← 0<br>• <b dir="ltr">boolean</b> ← false<br>• <b dir="ltr">String</b> ← null (يعني "لسه مفيش حاجة")<br><br><b>الطريقة التانية <span dir="ltr">{7, 3, 9}</span>:</b> إنت بتكتب القيم، والكمبيوتر بيحسب الحجم لوحده (3 خانات).<br><br><b>اختار إمتى؟</b> لو عارف القيم من الأول استخدم التانية. لو هتملاها بعدين استخدم الأولى.<br><b>خد بالك:</b> مينفعش تكتب الحجم والقيم مع بعض.',h:'طريقتين لعمل أري',b:'1) <b dir="ltr">new</b> وتحدد عدد الخانات: بتتملي <b>قيم افتراضية</b>.<br>2) تكتب القيم بين <b dir="ltr">{ }</b> على طول.',code:'// 1) أحجز 5 خانات فاضية\nint[] a = new int[5];   // كلها 0\n\n// 2) أملاها على طول\nint[] b = {7, 3, 9};'},
+ {k:'fill',q:'عايز أري فيه 10 خانات. كمّل الكود:',pre:'int[] scores = new int[',post:'];',o:['9','10','scores'],a:1,w:'الرقم اللي بين [ ] هو عدد الخانات.'},
+ {k:'mcq',q:'هيطبع إيه؟',code:'int[] a = new int[3];\nSystem.out.println(a[0]);',o:['0','null','error'],a:0,w:'خانات أري int الفاضية بتبقى 0. وأري String بتبقى null، و boolean بتبقى false.'},
+ {k:'match',q:'وصّل نوع الأري بقيمته الافتراضية',p:[['int[]','0'],['String[]','null'],['boolean[]','false'],['double[]','0.0']]},
+ {k:'fill',q:'حط 50 في الخانة التالتة:',pre:'a[',post:'] = 50;',o:['3','2','50'],a:1,w:'التالتة رقمها 2 (0 ثم 1 ثم 2).'},
+ {k:'train',code:'String[] train = new String[5];  // 5 عربيات فاضية (null)',m:[['👦',2,'🚂 حط الولد 👦 في العربية train[2]',1,'boy'],['👧',0,'حط البنت 👧 في أول عربية',1,'girl'],['🐱',4,'حط القطة 🐱 في آخر عربية (الأرقام مخفية)',0,'cat'],['🎒',1,'حط الشنطة 🎒 في train[1]',0,'bag']]},
+ {k:'build',q:'ركّب سطر بيعمل أري أسماء',t:['String[]','names','=','{','"Ali"',',','"Sara"','}',';','int[]','new'],a:['String[]','names','=','{','"Ali"',',','"Sara"','}',';'],w:'النوع ثم الاسم ثم = ثم القيم بين { }.'},
+ {k:'mcq',q:'عملت أري حجمه 3. ينفع أزوّد له خانة رابعة بعدين؟',o:['أيوه، عادي','لأ، حجم الأري ثابت'],a:1,w:'حجم الأري ثابت. لو عايزه يكبر وإنت شغال هتستخدم <b dir="ltr">ArrayList</b> (هنتعلمه بعدين 😉).'}]},
+{id:'arr4',t:'نلف على الأري بحلقة',e:'🔁',g:'🕵️ تتبّع الحلقة',s:[
+ {k:'tell',d:'<b>تعالى نتابع الحلقة مع بعض</b> على <b dir="ltr">a = {4, 8, 15}</b>:<br><span dir="ltr">• i = 0 ← الشرط 0 &lt; 3 صح ← يطبع 4<br>• i = 1 ← الشرط 1 &lt; 3 صح ← يطبع 8<br>• i = 2 ← الشرط 2 &lt; 3 صح ← يطبع 15<br>• i = 3 ← الشرط 3 &lt; 3 غلط ← الحلقة تقف ✋</span><br><br>يعني الحلقة بتلف طول ما <b dir="ltr">i</b> أصغر من الطول. وبعد كل لفة <b dir="ltr">i++</b> بتزوّد i بواحد.<br><br>ولو كتبت <b dir="ltr">&lt;=</b> هتلف لفة زيادة وتروح خانة مش موجودة وتحصل مشكلة.',h:'حلقة for على الأري',b:'بدل ما نكتب <b dir="ltr">a[0]</b> و <b dir="ltr">a[1]</b>... واحدة واحدة، بنستخدم حلقة. الـ <b dir="ltr">i</b> بيمشي على الأرقام 0 و 1 و 2... لحد آخر خانة.',code:'int[] a = {4, 8, 15};\nfor (int i = 0; i < a.length; i++) {\n    System.out.println(a[i]);\n}\n// بيطبع 4 ثم 8 ثم 15'},
+ {k:'fill',q:'كمّل شرط الحلقة عشان تلف على كل الخانات:',pre:'for (int i = 0; i < a.',post:'; i++)',o:['length','length()','size()'],a:0,w:'في الأري بنكتب length من غير أقواس. (length() ده للـ String).'},
+ {k:'tell',d:'<b>إيه اللي بيحصل في كل لفة؟</b> المتغير <b dir="ltr">x</b> بياخد <b>نسخة</b> من القيمة اللي في الخانة، مش الخانة نفسها.<br><br>يعني لو غيّرت <b dir="ltr">x</b> جوه الحلقة، الأري <b>مش هيتغير</b>.<br><br><b>إمتى أستخدمها؟</b> لما عايز تقرا القيم بس (تطبع أو تجمع).<br><b>وإمتى لأ؟</b> لما تحتاج رقم الخانة أو عايز تغيّر القيم. ساعتها استخدم <b dir="ltr">for</b> العادية.',h:'for-each: الطريقة الأقصر',b:'معناها: "لكل <b dir="ltr">x</b> جوه <b dir="ltr">a</b> اعمل كذا". مفيش i ولا أرقام.',code:'for (int x : a) {\n    System.out.println(x);\n}'},
+ {k:'mcq',q:'هيطبع إيه؟',code:'int[] a = {1, 2, 3};\nint s = 0;\nfor (int x : a) {\n    s += x;\n}\nSystem.out.println(s);',o:['3','6','123'],a:1,w:'بنجمع 1 + 2 + 3 = 6.'},
+ {k:'trace',op:'sum',v:'sum',arr:[3,5,2],code:'int sum = 0;\nfor (int i = 0; i < a.length; i++) {\n    sum = sum + a[i];\n}'},
+ {k:'trace',op:'max',v:'max',arr:[4,9,2,7],code:'int max = a[0];\nfor (int i = 0; i < a.length; i++) {\n    if (a[i] > max) max = a[i];\n}'},
+ {k:'build',q:'ركّب بداية حلقة for-each',t:['for','(','int','x',':','a',')','{','i','length'],a:['for','(','int','x',':','a',')','{'],w:'for ( نوع اسم : الأري ) {'},
+ {k:'mcq',q:'عايز أعرف رقم الخانة (i) وأنا بلف. أستخدم إيه؟',o:['for العادية','for-each','الاتنين بيدّوني الرقم'],a:0,w:'for-each مش بيديك رقم الخانة، فاستخدم for العادية لما تحتاج الـ index.'}]},
+{id:'arr5',t:'أخطاء شائعة',e:'⚠️',g:'💣 كاسح الألغام',s:[
+ {k:'tell',d:'<b>أهم نصيحة:</b> لما البرنامج يقع، اقرا رسالة الخطأ، فيها الحل. مثلاً:<br><span dir="ltr"><b>Index 3 out of bounds for length 3</b></span><br>يعني "حاولت تدخل الخانة رقم 3 والأري فيه 3 خانات بس (0 و1 و2)".<br><br><b>إزاي تتجنب الأخطاء دي؟</b><br>• قبل ما تكتب رقم، اسأل نفسك: هل ده بين 0 و (الطول − 1)؟<br>• في الحلقة اكتب <b dir="ltr">&lt;</b> دايماً.<br>• الأري من غير أقواس <b dir="ltr">length</b>، والـ String بأقواس <b dir="ltr">length()</b>.',h:'أكتر 4 أخطاء بيقع فيها المبتدئين',b:'<ul><li>خروج برا الحدود: <b dir="ltr">a[a.length]</b> ← <b dir="ltr">ArrayIndexOutOfBoundsException</b></li><li><b dir="ltr">&lt;=</b> بدل <b dir="ltr">&lt;</b> في الحلقة</li><li><b dir="ltr">a.length()</b> بدل <b dir="ltr">a.length</b></li><li>نسيان <b dir="ltr">new</b> قبل ما تستخدم الأري</li></ul>'},
+ {k:'bug',q:'أنهي سطر هيعمل Crash وقت التشغيل؟',l:['int[] a = new int[3];','a[0] = 5;','a[3] = 7;','System.out.println(a[0]);'],a:2,w:'الأري فيه 3 خانات (0 و1 و2). a[3] مش موجودة ← <b dir="ltr">ArrayIndexOutOfBoundsException</b>.'},
+ {k:'bug',q:'فين الغلطة في الكود ده؟',l:['int[] a = {1, 2, 3};','for (int i = 0; i <= a.length; i++) {','    System.out.println(a[i]);','}'],a:1,w:'لما i يبقى 3 هيخرج برا الأري. لازم <b>&lt;</b> مش <b>&lt;=</b>.'},
+ {k:'mines',q:'💣 كاسح الألغام: اضغط على كل الخانات الآمنة بس!',code:'int[] a = new int[4];  // الخانات الصح: 0 لحد 3',c:[['a[0]',1],['a[4]',0,'💥 الأري فيه 4 خانات (0 لحد 3)، يعني a[4] برا الحدود'],['a[3]',1],['a[-1]',0,'💥 مفيش رقم سالب في الأندكس'],['a[a.length - 1]',1],['a[a.length]',0,'💥 length = 4 يعني a[4] برا الحدود'],['a[1 + 1]',1],['a[10]',0,'💥 10 أكبر بكتير من حجم الأري']]},
+ {k:'mcq',q:'هيطبع إيه؟',code:'int[] a = {1, 2, 3};\nSystem.out.println(a);',o:['1 2 3','[1, 2, 3]','حاجة غريبة زي [I@1b6d3586'],a:2,w:'الطباعة المباشرة بتطبع عنوان في الذاكرة. استخدم <b dir="ltr">Arrays.toString(a)</b> عشان يطبع [1, 2, 3].'},
+ {k:'match',q:'وصّل الخطأ بسببه',p:[['ArrayIndexOutOfBounds','رقم خانة مش موجود'],['NullPointerException','الأري لسه ما اتعملش بـ new'],['a.length()','أقواس زيادة (الأري من غير أقواس)'],['new int[3]','بيحجز 3 خانات']]},
+ {k:'mcq',q:'إيه المشكلة؟',code:'int[] a;\na[0] = 1;',o:['الأري ما اتعملش بـ new','رقم الخانة غلط','مفيش مشكلة'],a:0,w:'لازم تحجز الخانات الأول: <b dir="ltr">a = new int[3];</b>'}]},
+{id:'arr6',t:'لعبة صندوق الكنز',e:'🎮',g:'🏴‍☠️ صندوق الكنز',s:[
+{k:'tell',d:'<b>الفكرة كلها في سطر واحد:</b> <b dir="ltr">chest[رقم]</b> معناها "افتح الصندوق ده".<br><br>• <b dir="ltr">chest[0]</b> = sword (أول صندوق)<br>• <b dir="ltr">chest[3]</b> = gem (الصندوق الرابع)<br>• <b dir="ltr">chest[4]</b> = key (آخر صندوق)<br><br>الصناديق 5 لكن آخر رقم 4، لأن العدّ من صفر. وده نفس اللي اتعلمناه في الدرس التاني.',h:'هنعمل لعبة بأري! 🏴‍☠️',b:'عندنا <b>5 صناديق</b> في أري واحد. هنلعب الأول، وبعدين <b>أفرّجك الكود اللي اتعملت بيه</b> ونفهمه سوا 👀',code:'String[] chest = {"sword", "shield", "apple", "gem", "key"};',row:['🗡️','🛡️','🍎','💎','🔑'],ix:1},
+ {k:'play',tag:'مهمة',cl:'📦',code:'String[] chest = {"sword","shield","apple","gem","key"};',say:(i,x)=>'System.out.println(chest['+i+']);  // '+x[1],ok:(i,x)=>'chest['+i+'] = '+x[1],no:(i,x)=>'ده chest['+i+'] = '+x[1]+'، مش المطلوب. جرّب تاني.',it:[['🗡️','sword'],['🛡️','shield'],['🍎','apple'],['💎','gem'],['🔑','key']],m:[['هات الجوهرة 💎',3,1],['هات السيف 🗡️',0,1],['هات آخر صندوق (الأرقام اتخبّت!)',4,0],['هات chest[2]',2,0]]},
+ {k:'code',d:'<b>تعالى نشغّل الكود في دماغنا:</b><br><span dir="ltr">• i = 0 ← chest[0] هو sword، مش gem ← نكمّل<br>• i = 1 ← shield ← لأ<br>• i = 2 ← apple ← لأ<br>• i = 3 ← gem ← أيوه! يطبع found at 3</span><br><br><b>ليه <span dir="ltr">equals</span> مش <span dir="ltr">==</span>؟</b> لأن الكلام (String) بنقارنه بـ <b dir="ltr">equals</b> عشان يقارن المحتوى. أما <b dir="ltr">==</b> فبيقارن المكان في الذاكرة وممكن يديك نتيجة غلط.',h:'🔍 اللعبة اتعملت إزاي؟',l:[
+  ['String[] chest = {"sword","shield","apple","gem","key"};','عملنا أري اسمه chest فيه 5 حاجات. زي 5 صناديق جنب بعض.'],
+  ['for (int i = 0; i < chest.length; i++) {','بنعدّي على الصناديق واحد واحد. i هو رقم الصندوق (من 0 لحد 4).'],
+  ['    if (chest[i].equals("gem")) {','بنفتح الصندوق رقم i ونسأل: اللي جواه gem؟'],
+  ['        System.out.println("found at " + i);','لو أيوه، بنقول رقمه. هنا هيطبع 3.'],
+  ['    }','قفلنا الـ if.'],
+  ['}','وقفلنا الحلقة. خلصنا!']]},
+ {k:'mcq',q:'لو غيّرنا الأري لـ {"gem","sword","key"}، الكود هيطبع رقم كام؟',code:'for (int i = 0; i < chest.length; i++) {\n    if (chest[i].equals("gem")) {\n        System.out.println("found at " + i);\n    }\n}',o:['0','1','3'],a:0,w:'الجوهرة بقت أول عنصر، يعني رقمها 0.'},
+ {k:'mcq',q:'تحدي أخير: إزاي تجيب آخر صندوق؟',o:['chest[chest.length]','chest[chest.length - 1]','chest[-1]'],a:1,w:'آخر رقم = الطول − 1. وأي حاجة تانية بتطلع برا الحدود.'},
+ {k:'tell',d:'<b>صورة تفتكرها:</b> الأري زي صف لوكرات (خزاين) مرقّمة من 0، وعليها اسم واحد.<br>• عايز لوكر؟ <b dir="ltr">اسم[رقم]</b><br>• عايز تعرف عددهم؟ <b dir="ltr">اسم.length</b><br>• عايز آخر لوكر؟ <b dir="ltr">اسم[اسم.length - 1]</b><br><br>لو حاجة لسه مش واضحة، ارجع لأي درس واضغط 🧠 الفهم العميق.',h:'🏆 ملخص الوحدة',b:'<ul><li>الأري = اسم واحد + خانات كتير من نفس النوع</li><li>الأندكس بيبدأ من <b>0</b></li><li>الطول: <b dir="ltr">a.length</b> من غير أقواس</li><li>آخر خانة: <b dir="ltr">a.length - 1</b></li><li>بنلف عليه بـ <b dir="ltr">for</b> أو <b dir="ltr">for-each</b></li></ul>إنت كده فهمت المصفوفات. عاش! 🎉'}]}
+]}];
+/* ===== بلوك 1: من أول برنامج لحد الحلقات (حطه بعد سطر ]}]; بتاع LRN_U وقبل LRN_SOON) ===== */
+LRN_U.unshift(
+{id:'hw',t:'أول برنامج',e:'👋',c:'#2f80ed',lessons:[
+{id:'hw1',t:'أول برنامج في حياتك',e:'👋',g:'🧱 ركّب الكود',s:[
+ {k:'tell',h:'جافا إيه؟',b:'جافا لغة برمجة. بنكتب بيها أوامر، والكمبيوتر بينفّذها <b>سطر ورا سطر</b> من فوق لتحت.',code:'public class Main {\n    public static void main(String[] args) {\n        System.out.println("Hello!");\n    }\n}',n:'ده أصغر برنامج. السطر اللي في النص هو اللي بيطبع.',d:'<b>الكمبيوتر مبيفهمش كلامنا</b>، فبنكتبله أوامر بقواعد ثابتة. القواعد دي اسمها <b>Syntax</b>.<br>لو غلطت في حرف أو علامة، البرنامج مش هيشتغل. وده طبيعي، كل المبرمجين بيغلطوا وبيصلّحوا.<br><br>الأقواس <b dir="ltr">{ }</b> بتحدد بداية الجزء ونهايته، وعلامة <b dir="ltr">;</b> بتقفل كل أمر.'},
+ {k:'code',h:'🔍 كل سطر بيعمل إيه؟',l:[['public class Main {','بنعمل كلاس اسمه Main. ده البيت اللي كودنا جواه.'],['    public static void main(String[] args) {','دي نقطة البداية. البرنامج بيبدأ يشتغل من هنا.'],['        System.out.println("Hello!");','بيطبع الكلمة على الشاشة.'],['    }','قفلنا main.'],['}','قفلنا الكلاس.']],d:'دلوقتي احفظ الشكل ده وبس. هتفهم كلمة <b dir="ltr">public</b> و <b dir="ltr">static</b> كويس لما نوصل للكلاس والميثودز. المهم إن كل كودك هيتكتب <b>جوه main</b>.'},
+ {k:'mcq',q:'أنهي سطر بيطبع على الشاشة؟',o:['System.out.println("Hi");','int x = 5;','public class Main {'],a:0,w:'println هو أمر الطباعة.'},
+ {k:'fill',q:'كمّل الأمر عشان يطبع Hi:',pre:'System.out.',post:'("Hi");',o:['println','print()','write'],a:0,w:'الاسم الصح <b dir="ltr">println</b> من غير أقواس.'},
+ {k:'build',q:'ركّب أمر بيطبع كلمة Java',t:['System.out.println(','"Java"',');','Java','System.out.print'],a:['System.out.println(','"Java"',');'],w:'الكلام لازم يبقى بين " ".'},
+ {k:'bug',q:'فين الغلطة؟',l:['public class Main {','  public static void main(String[] args) {','    System.out.println("Hi")','  }','}'],a:2,w:'ناقص <b dir="ltr">;</b> في آخر السطر.'}]},
+{id:'hw2',t:'print و println والتعليقات',e:'💬',g:'🐞 اصطاد الغلطة',s:[
+ {k:'tell',h:'println و print',b:'<b dir="ltr">println</b> بيطبع وينزل سطر جديد. <b dir="ltr">print</b> بيطبع ويفضل في نفس السطر.',code:'System.out.println("A");\nSystem.out.println("B");\nSystem.out.print("C");\nSystem.out.print("D");',n:'الناتج: A ثم B ثم CD في سطر واحد.',d:'الاسم نفسه بيفكّرك: <b dir="ltr">ln</b> اختصار <b>line</b> يعني سطر. فـ println = اطبع واقفل السطر.<br>استخدم print لما عايز تجمع كذا حاجة في سطر واحد.'},
+ {k:'mcq',q:'هيطبع إيه؟',code:'System.out.print("Hi ");\nSystem.out.println("Ali");',o:['Hi Ali','Hi','Ali'],a:0,w:'print مش بينزل سطر، فالكلمتين اتكتبوا ورا بعض.'},
+ {k:'tell',h:'التعليقات',b:'التعليق ملاحظة ليك إنت. الكمبيوتر بيتجاهله. بنكتبه بـ <b dir="ltr">//</b>.',code:'// ده تعليق ومش هيتنفّذ\nSystem.out.println("Hi"); // وده كمان',d:'التعليقات مهمة لما ترجع لكودك بعد أسبوع وتنسى كنت بتعمل إيه. اكتب تعليق يشرح <b>ليه</b> عملت الحاجة، مش بس بتعمل إيه.'},
+ {k:'mcq',q:'إيه اللي هيتنفّذ؟',code:'// System.out.println("A");\nSystem.out.println("B");',o:['A و B','B بس','مفيش حاجة'],a:1,w:'السطر الأول تعليق، فاتتجاهل.'},
+ {k:'mcq',q:'أنهي سطر صح؟',o:['system.out.println("Hi");','System.out.println("Hi");','System.Out.Println("Hi");'],a:1,w:'جافا بتفرّق بين الحروف الكبيرة والصغيرة.'},
+ {k:'match',q:'وصّل العلامة بوظيفتها',p:[['{ }','بداية ونهاية جزء'],[';','نهاية الأمر'],['" "','كلام (نص)'],['//','تعليق']]},
+ {k:'bug',q:'أنهي سطر فيه غلطة؟',l:['System.out.println("A");','System.out.println("B);','System.out.println("C");'],a:1,w:'ناقص علامة <b dir="ltr">"</b> اللي بتقفل الكلام.'}]}
+]},
+{id:'vr',t:'المتغيرات والأنواع',e:'🧮',c:'#1f9d6b',lessons:[
+{id:'vr1',t:'المتغير = علبة ليها اسم',e:'🧃',g:'🧱 ركّب المتغير',s:[
+ {k:'tell',h:'المتغير إيه؟',b:'المتغير مكان في الذاكرة بنحط فيه قيمة وبنديله اسم. وممكن نغيّر اللي جواه بعدين.',code:'int age = 15;\nSystem.out.println(age); // 15\nage = 16;\nSystem.out.println(age); // 16',d:'تخيّل زجاجة مكتوب عليها <b dir="ltr">age</b>. جواها رقم. تقدر تفضّيها وتحط رقم تاني، لكن الاسم بيفضل.<br>كلمة <b dir="ltr">int</b> معناها إن الزجاجة دي مخصصة لأرقام صحيحة بس.'},
+ {k:'code',h:'🔍 تركيب المتغير',l:[['int age;','بنعلن المتغير بس، لسه فاضي.'],['age = 15;','بنحط فيه القيمة.'],['int age = 15;','الاتنين مع بعض في سطر واحد.']],d:'الشكل العام: <b dir="ltr">النوع اسم = قيمة;</b><br>علامة <b dir="ltr">=</b> في البرمجة معناها "حط القيمة دي في المتغير"، مش "بيساوي" زي الرياضة.'},
+ {k:'fill',q:'اعمل متغير رقم صحيح اسمه score:',pre:'',post:' score = 10;',o:['int','String','double'],a:0,w:'الأرقام الصحيحة نوعها <b dir="ltr">int</b>.'},
+ {k:'mcq',q:'قيمة x بعد السطرين؟',code:'int x = 5;\nx = 9;',o:['5','9','14'],a:1,w:'القيمة الجديدة بتحل مكان القديمة.'},
+ {k:'mcq',q:'هيطبع إيه؟',code:'int a = 3;\nint b = a;\na = 7;\nSystem.out.println(b);',o:['3','7','10'],a:0,w:'b خد نسخة من 3 وقت ما اتعمل. بعدها تغيير a ميأثرش عليه.'},
+ {k:'build',q:'ركّب سطر بيعمل متغير age قيمته 20',t:['int','age','=','20',';','String','"20"'],a:['int','age','=','20',';'],w:'النوع ثم الاسم ثم = ثم القيمة ثم ;'}]},
+{id:'vr2',t:'أنواع البيانات',e:'🔤',g:'🔗 وصّل القيمة بنوعها',s:[
+ {k:'tell',h:'الأنواع الأساسية',b:'<ul><li><b dir="ltr">int</b> أرقام صحيحة: 5</li><li><b dir="ltr">double</b> أرقام بكسور: 3.14</li><li><b dir="ltr">boolean</b> صح أو غلط: true / false</li><li><b dir="ltr">char</b> حرف واحد</li><li><b dir="ltr">String</b> كلام</li></ul>',code:'int age = 15;\ndouble price = 9.5;\nboolean ok = true;\nchar grade = \'A\';\nString name = "Ali";',d:'ليه جافا بتطلب نوع؟ عشان تعرف تحجز مساحة مناسبة وتمنعك من أخطاء زي إنك تحط كلمة في متغير رقم.<br><b>لاحظ:</b> الحرف الواحد بين <b dir="ltr">\' \'</b> والكلام بين <b dir="ltr">" "</b>. وكلمة String أولها حرف كبير.'},
+ {k:'match',q:'وصّل القيمة بنوعها',p:[['42','int'],['3.14','double'],['true','boolean'],['"Hello"','String']]},
+ {k:'mcq',q:'أنهي نوع مناسب لسعر 19.99؟',o:['int','double','boolean'],a:1,w:'فيه كسور، فهو <b dir="ltr">double</b>.'},
+ {k:'mcq',q:'أنهي سطر غلط؟',o:['int a = 5;','int b = "5";','String c = "5";'],a:1,w:'<b dir="ltr">"5"</b> نص مش رقم، فمينفعش في int.'},
+ {k:'fill',q:'اعمل متغير صح/غلط:',pre:'',post:' isOk = true;',o:['boolean','int','String'],a:0,w:'<b dir="ltr">true</b> و <b dir="ltr">false</b> نوعهم boolean.'},
+ {k:'bug',q:'فين الغلطة؟',l:['int age = 15;','String name = Ali;','double price = 9.5;'],a:1,w:'الكلام لازم يتكتب بين <b dir="ltr">" "</b>.'}]},
+{id:'vr3',t:'الأسماء و final',e:'🏷️',g:'🐞 اصطاد الغلطة',s:[
+ {k:'tell',h:'إزاي أسمّي متغير؟',b:'<ul><li>يبدأ بحرف، مش برقم</li><li>من غير مسافات</li><li>جافا بتفرّق بين الكبير والصغير</li><li>الأحسن تكتبه كده: <b dir="ltr">studentAge</b> (camelCase)</li><li>مينفعش تستخدم كلمة محجوزة زي <b dir="ltr">int</b> أو <b dir="ltr">class</b></li></ul>',d:'اختار اسم يوضّح المتغير بيشيل إيه. بعد شهر هتقرا الكود وتفهمه من الأسماء. <b dir="ltr">age</b> أحسن من <b dir="ltr">a</b>، و <b dir="ltr">totalPrice</b> أحسن من <b dir="ltr">tp</b>.'},
+ {k:'mcq',q:'أنهي اسم صح؟',o:['2name','my age','myAge'],a:2,w:'مينفعش يبدأ برقم ولا فيه مسافة.'},
+ {k:'mcq',q:'أحسن اسم لمتغير بيشيل عمر الطالب؟',o:['x','studentAge','sa'],a:1,w:'اسم واضح يخلّي الكود مفهوم.'},
+ {k:'tell',h:'final: قيمة متتغيّرش',b:'لو عايز قيمة ثابتة ومتتغيّرش، حط قبلها <b dir="ltr">final</b>.',code:'final double PI = 3.14;\nPI = 3;   // ❌ خطأ',n:'عادةً بنكتب أسماء الثوابت بحروف كبيرة.',d:'مفيد للأرقام اللي عمرها ما بتتغير زي PI أو عدد أيام الأسبوع. لو حد حاول يغيّرها بالغلط، جافا هتوقفه.'},
+ {k:'bug',q:'أنهي سطر هيعمل خطأ؟',l:['final int MAX = 10;','System.out.println(MAX);','MAX = 20;'],a:2,w:'MAX معمول <b dir="ltr">final</b> فمينفعش نغيّره.'},
+ {k:'mcq',q:'أنهي نوع مكتوب صح؟',o:['Int','int','INT'],a:1,w:'أنواع الأرقام بتتكتب بحروف صغيرة.'}]}
+]},
+{id:'op',t:'العمليات والإدخال',e:'➕',c:'#8e5cf5',lessons:[
+{id:'op1',t:'العمليات الحسابية',e:'➕',g:'🧱 ركّب العملية',s:[
+ {k:'tell',h:'العمليات الأساسية',b:'جافا بتعمل الجمع والطرح والضرب والقسمة، وكمان <b dir="ltr">%</b> اللي بتجيب <b>الباقي</b>.',code:'int a = 7, b = 2;\nSystem.out.println(a + b); // 9\nSystem.out.println(a - b); // 5\nSystem.out.println(a * b); // 14\nSystem.out.println(a / b); // 3 (مش 3.5!)\nSystem.out.println(a % b); // 1 (الباقي)',d:'<b>ليه 7 / 2 طلعت 3؟</b> لأن الاتنين int، فجافا بترجّع int وبتشيل الكسر.<br>لو عايز الكسر خلّي واحد منهم double: <b dir="ltr">7 / 2.0</b> = 3.5.<br><br><b>الباقي %</b> مفيد جداً: <b dir="ltr">x % 2 == 0</b> معناها x زوجي.'},
+ {k:'mcq',q:'هيطبع إيه؟',code:'System.out.println(10 / 3);',o:['3.33','3','4'],a:1,w:'قسمة int على int بتشيل الكسر.'},
+ {k:'mcq',q:'إيه ناتج <b dir="ltr">10 % 3</b>؟',o:['1','3','0'],a:0,w:'10 = 3×3 + 1، فالباقي 1.'},
+ {k:'mcq',q:'<b dir="ltr">x % 2 == 0</b> معناها إن x...',o:['زوجي','فردي','صفر'],a:0,w:'لو الباقي من القسمة على 2 صفر يبقى زوجي.'},
+ {k:'fill',q:'عايز الباقي من 17 ÷ 5:',pre:'int r = 17 ',post:' 5; // 2',o:['%','/','*'],a:0,w:'<b dir="ltr">%</b> هي الباقي.'},
+ {k:'mcq',q:'إيه ناتج <b dir="ltr">2 + 3 * 4</b>؟',o:['20','14','24'],a:1,w:'الضرب قبل الجمع: 3×4=12 ثم +2 = 14.'},
+ {k:'tell',h:'اختصارات مفيدة',b:'بدل ما تكتب الكلام الطويل، فيه اختصارات.',code:'x += 5;  // x = x + 5\nx -= 2;  // x = x - 2\nx++;     // x = x + 1\nx--;     // x = x - 1',d:'<b dir="ltr">x++</b> هتشوفها كتير جداً في الحلقات. معناها "زوّد x بواحد".'},
+ {k:'mcq',q:'قيمة x في الآخر؟',code:'int x = 5;\nx++;\nx *= 2;',o:['10','12','11'],a:1,w:'x بقت 6 بعد ++، وبعدين 6×2 = 12.'}]},
+{id:'op2',t:'Scanner: ناخد من المستخدم',e:'⌨️',g:'🔗 وصّل الأمر بوظيفته',s:[
+ {k:'tell',h:'نقرا من الكيبورد',b:'<b dir="ltr">Scanner</b> بيخلّي البرنامج يسمع اللي المستخدم بيكتبه.',code:'import java.util.Scanner;\n\nScanner sc = new Scanner(System.in);\nSystem.out.println("اكتب اسمك:");\nString name = sc.nextLine();\nSystem.out.println("أهلاً " + name);',n:'سطر الـ import بيتكتب في أول الملف.',d:'<b dir="ltr">System.in</b> معناها "المدخلات من الكيبورد". والسطر <b dir="ltr">new Scanner(...)</b> بيعمل أداة القراءة، وبعدها بنستخدمها بالأوامر اللي زي <b dir="ltr">nextInt()</b>.'},
+ {k:'match',q:'وصّل الأمر بوظيفته',p:[['nextInt()','يقرا رقم صحيح'],['nextDouble()','يقرا رقم بكسور'],['nextLine()','يقرا سطر كلام'],['next()','يقرا كلمة واحدة']]},
+ {k:'fill',q:'عايز تقرا رقم صحيح:',pre:'int age = sc.',post:';',o:['nextInt()','nextLine()','readInt()'],a:0,w:'<b dir="ltr">nextInt()</b> بتقرا int.'},
+ {k:'build',q:'ركّب سطر بيقرا اسم من المستخدم',t:['String','name','=','sc.nextLine()',';','int','sc.nextInt()'],a:['String','name','=','sc.nextLine()',';'],w:'الكلام نوعه String وبنقراه بـ nextLine.'},
+ {k:'bug',q:'فين الغلطة؟',l:['Scanner sc = new Scanner(System.in);','int n = sc.nextLine();','System.out.println(n);'],a:1,w:'<b dir="ltr">nextLine()</b> بترجّع نص، ومينفعش تتحط في int. استخدم <b dir="ltr">nextInt()</b>.'},
+ {k:'tell',h:'ندمج الكلام مع المتغيرات',b:'علامة <b dir="ltr">+</b> مع النص بتلزّق الحاجات ببعض.',code:'String name = "Ali";\nint age = 15;\nSystem.out.println(name + " عمره " + age);',d:'لو الاتنين أرقام، <b dir="ltr">+</b> بتجمع. لو واحد منهم نص، بتلزّق. وبتتنفّذ من الشمال لليمين.'},
+ {k:'mcq',q:'هيطبع إيه؟',code:'System.out.println("1" + 2);',o:['3','12','خطأ'],a:1,w:'مع النص بتلزّق: "12".'},
+ {k:'mcq',q:'هيطبع إيه؟',code:'System.out.println(1 + 2 + "3");',o:['33','123','6'],a:0,w:'الأول 1+2 = 3، وبعدين 3 + "3" بتلزّق فتبقى "33".'}]}
+]},
+{id:'if',t:'الشروط',e:'🔀',c:'#d6455d',lessons:[
+{id:'if1',t:'if و else',e:'🔀',g:'🧱 ركّب الشرط',s:[
+ {k:'tell',h:'القرار: if',b:'<b dir="ltr">if</b> بتسأل سؤال إجابته صح أو غلط. لو صح بتنفّذ الجزء اللي جواها، ولو غلط بتروح لـ <b dir="ltr">else</b>.',code:'int age = 16;\nif (age >= 18) {\n    System.out.println("مسموح");\n} else {\n    System.out.println("لسه");\n}',d:'الشرط اللي بين الأقواس لازم يطلع <b dir="ltr">true</b> أو <b dir="ltr">false</b> (يعني boolean). البرنامج بيختار طريق واحد بس من الاتنين.'},
+ {k:'mcq',q:'هيطبع إيه؟',code:'int age = 16;\nif (age >= 18) {\n    System.out.println("A");\n} else {\n    System.out.println("B");\n}',o:['A','B','A و B'],a:1,w:'16 مش أكبر من أو يساوي 18، فبيروح لـ else.'},
+ {k:'match',q:'وصّل العلامة بمعناها',p:[['==','يساوي'],['!=','مش بيساوي'],['>=','أكبر من أو يساوي'],['<','أصغر من']]},
+ {k:'bug',q:'فين الغلطة؟',l:['int x = 5;','if (x = 5) {','    System.out.println("five");','}'],a:1,w:'<b dir="ltr">=</b> بتحط قيمة، و <b dir="ltr">==</b> بتقارن.'},
+ {k:'fill',q:'كمّل الشرط: x يساوي 10',pre:'if (x ',post:' 10) {',o:['==','=','=>'],a:0,w:'المقارنة بتبقى <b dir="ltr">==</b>.'},
+ {k:'build',q:'ركّب شرط: score أكبر من 50',t:['if','(','score','>','50',')','{','=','<'],a:['if','(','score','>','50',')','{'],w:'if ( الشرط ) {'}]},
+{id:'if2',t:'else if والمنطق',e:'🧠',g:'🔗 وصّل العلامة',s:[
+ {k:'tell',h:'else if: أكتر من اختيار',b:'لما يبقى عندك أكتر من احتمال، بنستخدم <b dir="ltr">else if</b>.',code:'int g = 75;\nif (g >= 90) System.out.println("A");\nelse if (g >= 70) System.out.println("B");\nelse System.out.println("C");',d:'جافا بتفحص من فوق لتحت، وأول شرط يطلع صح بتنفّذه وتخرج. فـ <b>الترتيب مهم</b>.'},
+ {k:'mcq',q:'لو g = 95 هيطبع إيه؟',code:'if (g >= 90) System.out.println("A");\nelse if (g >= 70) System.out.println("B");\nelse System.out.println("C");',o:['A','A و B','B'],a:0,w:'أول شرط صح، فبيطبع A ويقف.'},
+ {k:'tell',h:'&& و || و !',b:'نقدر نجمع كذا شرط مع بعض.',code:'age >= 18 && hasId      // الاتنين لازم\nisFriday || isHoliday   // واحد يكفي\n!isRaining              // العكس',d:'<b dir="ltr">&amp;&amp;</b> = "و" يعني الاتنين صح. <b dir="ltr">||</b> = "أو" يعني واحد منهم صح يكفي. <b dir="ltr">!</b> = "مش" بتقلب الصح لغلط.'},
+ {k:'mcq',q:'نتيجة <b dir="ltr">true &amp;&amp; false</b>؟',o:['true','false'],a:1,w:'&amp;&amp; لازم الاتنين يبقوا صح.'},
+ {k:'mcq',q:'نتيجة <b dir="ltr">true || false</b>؟',o:['true','false'],a:0,w:'|| يكفيه واحد صح.'},
+ {k:'mcq',q:'هيطبع؟',code:'int x = 5;\nif (x > 3 && x < 10)\n    System.out.println("داخل");',o:['هيطبع داخل','مش هيطبع','خطأ'],a:0,w:'5 أكبر من 3 وأصغر من 10، فالاتنين صح.'},
+ {k:'build',q:'ركّب شرط: age بين 10 و 20',t:['age >= 10','&&','age <= 20','||'],a:['age >= 10','&&','age <= 20'],w:'محتاجين الشرطين مع بعض، يعني &&.'}]},
+{id:'if3',t:'switch',e:'🎛️',g:'🐞 اصطاد الغلطة',s:[
+ {k:'tell',h:'switch لما الاختيارات كتير',b:'بدل else if كتير، ممكن نستخدم <b dir="ltr">switch</b> لما بنقارن متغير بقيم محددة.',code:'int day = 3;\nswitch (day) {\n    case 1: System.out.println("سبت"); break;\n    case 3: System.out.println("إثنين"); break;\n    default: System.out.println("يوم تاني");\n}',d:'<b dir="ltr">break</b> بتخرج من switch. من غيرها جافا بتكمّل تنفّذ الـ case اللي بعده كمان، وده اسمه <b>fall-through</b> وبيعمل غلطات كتير.<br><b dir="ltr">default</b> زي else: بتشتغل لو مفيش case اتطابق.'},
+ {k:'mcq',q:'لو نسينا break؟',o:['مفيش مشكلة','بينفّذ اللي بعده كمان','خطأ في الكتابة'],a:1,w:'بيكمّل تنفيذ الـ case اللي بعده.'},
+ {k:'mcq',q:'default بتشتغل إمتى؟',o:['لو مفيش case اتطابق','دايماً','في الأول'],a:0,w:'بتشتغل لما مفيش case مناسب.'},
+ {k:'bug',q:'أنهي سطر ناقصه break؟',l:['switch (x) {','    case 1: System.out.println("one");','    case 2: System.out.println("two"); break;','}'],a:1,w:'لو x = 1 هيطبع one وبعدها two.'},
+ {k:'match',q:'وصّل الكلمة بوظيفتها',p:[['switch','بيفحص المتغير'],['case','قيمة من القيم'],['break','يخرج ويوقف'],['default','لو مفيش تطابق']]}]}
+]},
+{id:'lp',t:'الحلقات',e:'🔁',c:'#0ea5a4',lessons:[
+{id:'lp1',t:'while',e:'♻️',g:'🐞 اصطاد الحلقة اللانهائية',s:[
+ {k:'tell',h:'نكرر الأمر',b:'<b dir="ltr">while</b> بتكرر الكود طول ما الشرط صح.',code:'int i = 1;\nwhile (i <= 3) {\n    System.out.println("لفة " + i);\n    i++;\n}',d:'<b>تابع معايا:</b> i=1 صح فيطبع، وi تبقى 2. i=2 صح فيطبع، وi تبقى 3. i=3 صح فيطبع، وi تبقى 4. i=4 الشرط غلط فالحلقة تقف.<br>لو نسيت <b dir="ltr">i++</b> الشرط هيفضل صح للأبد.'},
+ {k:'mcq',q:'كام مرة هيطبع Hi؟',code:'int i = 0;\nwhile (i < 4) {\n    System.out.println("Hi");\n    i++;\n}',o:['3','4','5'],a:1,w:'i بتاخد 0 و1 و2 و3.'},
+ {k:'mcq',q:'إيه المشكلة؟',code:'int i = 0;\nwhile (i < 3) {\n    System.out.println(i);\n}',o:['مفيش i++ فالحلقة مش بتقف','الشرط غلط','int غلط'],a:0,w:'الحلقة هتفضل شغالة للأبد (حلقة لا نهائية).'},
+ {k:'fill',q:'عايز تعدّ لحد 5 (و5 نفسها):',pre:'while (i ',post:' 5) {',o:['<=','>','=='],a:0,w:'<b dir="ltr">&lt;=</b> يعني أصغر من أو يساوي.'},
+ {k:'mcq',q:'while بتفحص الشرط إمتى؟',o:['قبل كل لفة','بعد كل لفة','مرة واحدة'],a:0,w:'بتفحصه قبل ما تدخل اللفة.'}]},
+{id:'lp2',t:'for',e:'🔂',g:'🧱 ركّب الحلقة',s:[
+ {k:'tell',h:'for: الحلقة المختصرة',b:'<b dir="ltr">for</b> بتجمع البداية والشرط والزيادة في سطر واحد.',code:'for (int i = 1; i <= 5; i++) {\n    System.out.println(i);\n}',n:'بيطبع من 1 لـ 5.',d:'for هي نفس while بس منظمة أكتر. لما تعرف عدد اللفات من الأول استخدم for، ولما مش عارف استخدم while.'},
+ {k:'code',h:'🔍 أجزاء for',l:[['int i = 1;','البداية: بتتنفّذ مرة واحدة.'],['i <= 5;','الشرط: بيتفحص قبل كل لفة.'],['i++','الزيادة: بتتنفّذ بعد كل لفة.']],d:'الترتيب: بداية، ثم شرط، ثم الجسم، ثم زيادة، ثم شرط تاني وهكذا.'},
+ {k:'mcq',q:'هيطبع إيه؟',code:'for (int i = 0; i < 3; i++) {\n    System.out.print(i + " ");\n}',o:['0 1 2','1 2 3','0 1 2 3'],a:0,w:'i بتبدأ 0 وبتقف قبل 3.'},
+ {k:'fill',q:'اعدّ من 1 لـ 10:',pre:'for (int i = 1; i ',post:' 10; i++)',o:['<=','<','>'],a:0,w:'عشان 10 تتطبع لازم <b dir="ltr">&lt;=</b>.'},
+ {k:'build',q:'ركّب حلقة بتعدّ تنازلي من 5',t:['for','(','int i = 5;','i > 0;','i--',')','{','i++'],a:['for','(','int i = 5;','i > 0;','i--',')','{'],w:'بنبدأ من 5 وننقّص i بـ i--.'},
+ {k:'mcq',q:'هيطبع إيه؟',code:'int s = 0;\nfor (int i = 1; i <= 4; i++) {\n    s += i;\n}\nSystem.out.println(s);',o:['10','4','24'],a:0,w:'1+2+3+4 = 10.'}]},
+{id:'lp3',t:'break و continue وحلقات جوه حلقات',e:'🪆',g:'🔗 وصّل الأمر',s:[
+ {k:'tell',h:'break و continue',b:'<b dir="ltr">break</b> بتخرج من الحلقة خالص. <b dir="ltr">continue</b> بتتخطى اللفة الحالية وتكمّل.',code:'for (int i = 1; i <= 5; i++) {\n    if (i == 3) continue; // تخطّى\n    if (i == 5) break;    // اخرج\n    System.out.print(i + " ");\n}\n// بيطبع: 1 2 4',d:'i=3 اتخطّاها، فمطبعتش. i=5 خرج قبل ما يطبع. فالناتج 1 2 4.'},
+ {k:'mcq',q:'هيطبع إيه؟',code:'for (int i = 1; i <= 5; i++) {\n    if (i == 3) break;\n    System.out.print(i + " ");\n}',o:['1 2','1 2 4 5','1 2 3'],a:0,w:'لما i بقت 3 خرج من الحلقة.'},
+ {k:'match',q:'وصّل الكلمة بوظيفتها',p:[['break','يخرج من الحلقة'],['continue','يتخطى اللفة دي'],['i++','يزوّد i بواحد'],['while','يكرر طول ما الشرط صح']]},
+ {k:'tell',h:'حلقة جوه حلقة',b:'ممكن نحط حلقة جوه حلقة. الحلقة الجوانية بتخلص كلها في كل لفة من البرانية.',code:'for (int i = 1; i <= 3; i++) {\n    for (int j = 1; j <= 2; j++) {\n        System.out.println(i + "," + j);\n    }\n}',d:'اتخيّل الساعة: العقرب الصغير (i) بيتحرك لفة، والعقرب الكبير (j) بيلف كل اللفات الكاملة بتاعته. هنا 3 × 2 = <b>6</b> مرات بيطبع.'},
+ {k:'mcq',q:'كام مرة هيطبع *؟',code:'for (int i = 0; i < 3; i++)\n  for (int j = 0; j < 4; j++)\n     System.out.println("*");',o:['7','12','3'],a:1,w:'3 × 4 = 12.'},
+ {k:'tell',h:'🏆 ملخص الوحدات',b:'<ul><li>البرنامج بيبدأ من <b dir="ltr">main</b> وبينتهي كل أمر بـ <b dir="ltr">;</b></li><li>المتغير له نوع واسم وقيمة</li><li><b dir="ltr">if / else</b> و <b dir="ltr">switch</b> بيختاروا طريق</li><li><b dir="ltr">while</b> و <b dir="ltr">for</b> بيكرروا</li></ul>إنت دلوقتي تقدر تكتب برامج بجد. عاش! 🎉'}]}
+]}
+);
+/* ===== بلوك 2: String والميثودز و ArrayList (حطه بعد بلوك 1 وقبل LRN_SOON) ===== */
+LRN_U.push(
+{id:'st',t:'الكلام (String)',e:'🔤',c:'#e0589a',lessons:[
+{id:'st1',t:'String وأوامره الأساسية',e:'🔤',g:'🐞 اصطاد الغلطة',s:[
+ {k:'tell',h:'String = كلام',b:'الـ <b dir="ltr">String</b> بيشيل كلام. ومعاه أوامر جاهزة بنناديها بنقطة بعد اسم المتغير.',code:'String s = "Java";\nSystem.out.println(s.length());      // 4\nSystem.out.println(s.charAt(0));      // J\nSystem.out.println(s.toUpperCase()); // JAVA',n:'الأوامر دي اسمها <b>ميثودز</b>.',d:'الـ String زي الأري: كل حرف ليه رقم <b>بيبدأ من 0</b>. فـ <b dir="ltr">charAt(0)</b> هو أول حرف.<br><b>خد بالك:</b> مع الأري بنكتب <b dir="ltr">a.length</b> من غير أقواس، لكن مع الـ String بنكتب <b dir="ltr">s.length()</b> بأقواس.'},
+ {k:'match',q:'وصّل الأمر بوظيفته',p:[['length()','عدد الحروف'],['charAt(i)','الحرف اللي رقمه i'],['toUpperCase()','حروف كبيرة'],['toLowerCase()','حروف صغيرة']]},
+ {k:'mcq',q:'هيطبع إيه؟',code:'String s = "Java";\nSystem.out.println(s.charAt(1));',o:['J','a','v'],a:1,w:'الأرقام: 0 هو J و1 هو a.'},
+ {k:'mcq',q:'كام حرف في الكلمة؟',code:'System.out.println("Hello".length());',o:['4','5','6'],a:1,w:'H e l l o، يعني 5.'},
+ {k:'fill',q:'اجيب أول حرف من name:',pre:'char c = name.',post:'(0);',o:['charAt','at','get'],a:0,w:'الأمر الصح <b dir="ltr">charAt</b>.'},
+ {k:'build',q:'ركّب سطر بيجيب طول name',t:['int','n','=','name.length()',';','name.length'],a:['int','n','=','name.length()',';'],w:'مع الـ String لازم أقواس <b dir="ltr">length()</b>.'},
+ {k:'bug',q:'فين الغلطة؟',l:['String s = "Hi";','int n = s.length;','System.out.println(n);'],a:1,w:'الـ String بيستخدم <b dir="ltr">length()</b> بأقواس.'}]},
+{id:'st2',t:'المقارنة والبحث',e:'🔎',g:'🔗 وصّل الأمر',s:[
+ {k:'tell',h:'equals مش ==',b:'لما نقارن كلامين، بنستخدم <b dir="ltr">equals</b>.',code:'String a = "Hi";\nString b = new String("Hi");\nSystem.out.println(a == b);       // false 😮\nSystem.out.println(a.equals(b));  // true',d:'<b dir="ltr">==</b> بتسأل "هل هما نفس الحاجة في الذاكرة؟". و<b dir="ltr">equals</b> بتسأل "هل المكتوب جواهم زي بعض؟".<br>إحنا عايزين المحتوى، فبنستخدم <b dir="ltr">equals</b> دايماً. ولو مش فارق عندك حروف كبيرة وصغيرة استخدم <b dir="ltr">equalsIgnoreCase</b>.'},
+ {k:'mcq',q:'عشان أقارن محتوى كلمتين بنستخدم...',o:['==','equals','='],a:1,w:'<b dir="ltr">equals</b> بتقارن المحتوى.'},
+ {k:'bug',q:'أنهي سطر فيه مشكلة؟',l:['String pass = "1234";','if (pass == "1234") {','    System.out.println("ok");','}'],a:1,w:'المفروض <b dir="ltr">pass.equals("1234")</b>. الـ == ممكن تشتغل بالصدفة وممكن تفشل.'},
+ {k:'tell',h:'أوامر البحث والقص',b:'أوامر مفيدة بنستخدمها كل يوم.',code:'String t = "Hello";\nt.substring(1, 3)      // "el"\nt.indexOf("l")         // 2\nt.replace("l", "L")    // "HeLLo"\nt.contains("ell")      // true\n"  hi  ".trim()       // "hi"',d:'<b dir="ltr">substring(1, 3)</b> بتاخد من الرقم 1 لحد <b>قبل</b> 3. يعني الحروف اللي رقمها 1 و2 بس.<br><b dir="ltr">indexOf</b> بترجّع -1 لو الكلمة مش موجودة.'},
+ {k:'mcq',q:'هيطبع إيه؟',code:'System.out.println("Hello".substring(1, 3));',o:['ell','el','He'],a:1,w:'الحروف رقم 1 و2 بس: e و l.'},
+ {k:'mcq',q:'<b dir="ltr">"Hello".indexOf("l")</b> بترجّع...',o:['2','3','-1'],a:0,w:'أول l في الخانة رقم 2.'},
+ {k:'match',q:'وصّل الأمر بوظيفته',p:[['contains','فيه الكلمة دي؟'],['indexOf','مكان الكلمة'],['replace','بدّل حاجة بحاجة'],['trim','شيل المسافات من الأطراف']]},
+ {k:'mcq',q:'هيطبع إيه؟',code:'String s = "Hi";\ns.toUpperCase();\nSystem.out.println(s);',o:['HI','Hi','خطأ'],a:1,w:'الـ String مبيتغيّرش. الأمر بيرجّع نسخة جديدة ولازم نحفظها في متغير.'}]},
+{id:'st3',t:'نلف على الكلام',e:'🔁',g:'🧱 ركّب الكود',s:[
+ {k:'tell',h:'نلف على حروف الكلمة',b:'الـ String زي الأري، فنقدر نلف عليه بحلقة <b dir="ltr">for</b>.',code:'String s = "Java";\nfor (int i = 0; i < s.length(); i++) {\n    System.out.println(s.charAt(i));\n}',n:'بيطبع كل حرف في سطر.',d:'نفس فكرة الأري بالظبط: <b dir="ltr">i</b> بيبدأ من 0 ويقف قبل <b dir="ltr">length()</b>.'},
+ {k:'mcq',q:'هيطبع إيه؟',code:'String s = "banana";\nint c = 0;\nfor (int i = 0; i < s.length(); i++)\n    if (s.charAt(i) == \'a\') c++;\nSystem.out.println(c);',o:['2','3','6'],a:1,w:'في banana فيه 3 حروف a.'},
+ {k:'tell',h:'split: نقسم الكلام',b:'<b dir="ltr">split</b> بتقطّع الكلام عند علامة معينة وبترجّع <b>أري</b>.',code:'String line = "Ali,Sara,Omar";\nString[] names = line.split(",");\nSystem.out.println(names.length); // 3\nSystem.out.println(names[1]);     // Sara',d:'هنا بنربط اللي اتعلمناه: الناتج أري، فنتعامل معاه بـ <b dir="ltr">[ ]</b> و <b dir="ltr">.length</b> بدون أقواس.'},
+ {k:'mcq',q:'إيه قيمة <b dir="ltr">p[0]</b>؟',code:'String[] p = "a-b-c".split("-");',o:['a','a-b','c'],a:0,w:'الأري p فيه a و b و c.'},
+ {k:'fill',q:'قسّم النص عند المسافة:',pre:'String[] p = text.',post:'(" ");',o:['split','cut','divide'],a:0,w:'الأمر هو <b dir="ltr">split</b>.'},
+ {k:'tell',h:'StringBuilder لتجميع الكلام',b:'لو هتلزّق كلام كتير في حلقة، <b dir="ltr">StringBuilder</b> أسرع وأنضف من <b dir="ltr">+</b>.',code:'StringBuilder sb = new StringBuilder();\nfor (int i = 1; i <= 3; i++)\n    sb.append(i).append(" ");\nSystem.out.println(sb.toString()); // 1 2 3',d:'كل مرة بتعمل فيها <b dir="ltr">+</b> على String جافا بتعمل String جديد. أما StringBuilder فبيعدّل على حاجة واحدة، فأسرع لما اللفات تكتر.'},
+ {k:'mcq',q:'أنسب حاجة لتجميع كلام كتير في حلقة؟',o:['+ جوه كل لفة','StringBuilder','equals'],a:1,w:'StringBuilder مصمم للحاجة دي.'}]}
+]},
+{id:'mt',t:'الميثودز',e:'🧩',c:'#5b6cf0',lessons:[
+{id:'mt1',t:'الميثود: أمر بتعمله بنفسك',e:'🧩',g:'🐞 اصطاد الغلطة',s:[
+ {k:'tell',h:'الميثود إيه؟',b:'الميثود مجموعة أوامر بنديها اسم، وبعدين ننادي عليها وقت ما نحتاجها.',code:'static void sayHi() {\n    System.out.println("Hi!");\n}\n\npublic static void main(String[] args) {\n    sayHi();\n    sayHi();\n}',n:'بتتكتب مرة واحدة وتتنادى كذا مرة.',d:'تخيّل وصفة أكل مكتوبة في ورقة. كل ما تحتاجها بتفتح الورقة وتنفّذها، من غير ما تكتبها من الأول.<br>الميثود بتتكتب <b>جوه الكلاس وبره main</b>.'},
+ {k:'code',h:'🔍 أجزاء الميثود',l:[['static','دلوقتي اكتبها كده، هنفهمها في الـ OOP.'],['void','معناها: الميثود مش بترجّع حاجة.'],['sayHi','اسم الميثود.'],['( )','هنحط فيها المعلومات اللي محتاجها الميثود.'],['{ ... }','جسم الميثود: الأوامر اللي هتتنفّذ.']],d:'الاسم بيبقى بحرف صغير وبشكل camelCase زي المتغيرات، ويفضل يبقى فعل: <b dir="ltr">printReport</b> و <b dir="ltr">calculateTotal</b>.'},
+ {k:'mcq',q:'كام مرة هيطبع Hi؟',code:'static void hi() { System.out.println("Hi"); }\n\npublic static void main(String[] a) {\n    hi();\n    hi();\n    hi();\n}',o:['1','3','0'],a:1,w:'ناديناها 3 مرات.'},
+ {k:'fill',q:'نادي الميثود اسمها greet:',pre:'',post:';',o:['greet()','void greet','greet'],a:0,w:'بنناديها بالاسم مع أقواس.'},
+ {k:'bug',q:'أنهي سطر غلط؟',l:['public static void main(String[] args) {','    sayHi;','}'],a:1,w:'لازم أقواس: <b dir="ltr">sayHi();</b>.'},
+ {k:'mcq',q:'ليه بنستخدم الميثودز؟',o:['عشان منكرّرش الكود','عشان البرنامج يبقى أبطأ','عشان نمسح المتغيرات'],a:0,w:'نكتب مرة وننادي كذا مرة.'}]},
+{id:'mt2',t:'الباراميترز و return',e:'📬',g:'🧱 ركّب الميثود',s:[
+ {k:'tell',h:'نبعت معلومة للميثود',b:'الباراميتر معلومة بنبعتها للميثود جوه الأقواس.',code:'static void greet(String name) {\n    System.out.println("أهلاً " + name);\n}\n// greet("Ali");  // أهلاً Ali',d:'الباراميتر زي متغير بيتعمل لما نناديها. وقيمته هي اللي بعتناها: <b dir="ltr">greet("Ali")</b> يعني name = "Ali".'},
+ {k:'tell',h:'return: الميثود بترجّع نتيجة',b:'لو الميثود بتحسب حاجة، بنخليها <b>ترجّع</b> النتيجة بـ <b dir="ltr">return</b>.',code:'static int add(int a, int b) {\n    return a + b;\n}\n// int r = add(3, 4);  // r = 7',d:'بدل <b dir="ltr">void</b> بنكتب نوع النتيجة (<b dir="ltr">int</b> هنا). وأول ما <b dir="ltr">return</b> تتنفّذ، الميثود بتخلص.'},
+ {k:'mcq',q:'قيمة r؟',code:'static int add(int a, int b) { return a + b; }\nint r = add(3, 4);',o:['7','34','خطأ'],a:0,w:'3 + 4 = 7.'},
+ {k:'mcq',q:'ميثود بترجّع كلام، نوعها إيه؟',o:['void','String','int'],a:1,w:'نوع النتيجة هو نوع الكلام: String.'},
+ {k:'bug',q:'فين الغلطة؟',l:['static int square(int x) {','    x * x;','}'],a:1,w:'ناقص <b dir="ltr">return</b>.'},
+ {k:'fill',q:'ميثود بترجّع رقم صحيح:',pre:'static ',post:' twice(int x) { return x * 2; }',o:['int','void','String'],a:0,w:'بترجّع int فنكتب <b dir="ltr">int</b>.'},
+ {k:'build',q:'ركّب ميثود بترجّع ضعف x',t:['static int twice(int x) {','return x * 2;','}','void','return x;'],a:['static int twice(int x) {','return x * 2;','}'],w:'int في الرأس و return بتحسب الضعف.'},
+ {k:'mcq',q:'هيطبع إيه؟',code:'static int f(int x) { return x + 1; }\nSystem.out.println(f(f(1)));',o:['2','3','4'],a:1,w:'f(1) = 2 ثم f(2) = 3.'}]},
+{id:'mt3',t:'Overloading والـ scope والـ Math',e:'🧮',g:'🔗 وصّل دوال Math',s:[
+ {k:'tell',h:'الـ scope: المتغير عايش فين؟',b:'المتغير بيتشاف جوه الأقواس <b dir="ltr">{ }</b> اللي اتعمل فيها بس.',code:'for (int i = 0; i < 3; i++) {\n    int x = i * 2;\n}\nSystem.out.println(x); // ❌ x مش موجود هنا',d:'ده بيحميك من اللخبطة. نفس الاسم ممكن يتكرر في ميثودز مختلفة من غير مشاكل لأن كل واحد عايش في مكانه.'},
+ {k:'mcq',q:'متغير اتعمل جوه ميثود يتشاف...',o:['من برّه الميثود','جوه الميثود بس','في كل البرنامج'],a:1,w:'بيتشاف جوه الأقواس اللي اتعمل فيها بس.'},
+ {k:'tell',h:'Overloading: نفس الاسم وبراميترز مختلفة',b:'نقدر نعمل أكتر من ميثود بنفس الاسم لو الباراميترز مختلفة.',code:'static int add(int a, int b) { return a + b; }\nstatic double add(double a, double b) { return a + b; }\n// add(2, 3) و add(2.5, 1.5) الاتنين شغالين',d:'جافا بتختار الميثود المناسبة من نوع وعدد القيم اللي بعتّها. زي <b dir="ltr">println</b> اللي بتطبع أي نوع.'},
+ {k:'mcq',q:'الـ Overloading معناها...',o:['نفس الاسم وباراميترز مختلفة','اسمين مختلفين لنفس الميثود','ميثود بترجّع كذا قيمة'],a:0,w:'نفس الاسم مع اختلاف في الباراميترز.'},
+ {k:'tell',h:'Math: ميثودز جاهزة',b:'جافا فيها كلاس <b dir="ltr">Math</b> جاهز بحاجات كتير.',code:'Math.max(3, 8)   // 8\nMath.min(3, 8)   // 3\nMath.pow(2, 3)   // 8.0\nMath.sqrt(16)    // 4.0\nMath.abs(-5)     // 5\nMath.random()    // رقم عشوائي بين 0 و 1',d:'لاحظ إن <b dir="ltr">pow</b> و <b dir="ltr">sqrt</b> بيرجّعوا <b dir="ltr">double</b> حتى لو الناتج رقم صحيح. و <b dir="ltr">Math.random()</b> بتفيد في الألعاب والاختبارات العشوائية.'},
+ {k:'match',q:'وصّل الأمر بوظيفته',p:[['Math.max(a,b)','الأكبر'],['Math.abs(x)','القيمة المطلقة'],['Math.sqrt(x)','الجذر التربيعي'],['Math.pow(a,b)','a أُس b']]},
+ {k:'mcq',q:'هيطبع إيه؟',code:'System.out.println(Math.pow(2, 3));',o:['6','8.0','9'],a:1,w:'pow بترجّع double، فالناتج 8.0.'},
+ {k:'mcq',q:'إيه ناتج ده؟',code:'System.out.println(Math.max(Math.abs(-9), 4));',o:['9','4','-9'],a:0,w:'abs(-9) = 9 والأكبر بين 9 و4 هو 9.'}]}
+]},
+{id:'al',t:'ArrayList',e:'📚',c:'#c2410c',lessons:[
+{id:'al1',t:'ArrayList: أري بيكبر',e:'📚',g:'🐞 اصطاد الغلطة',s:[
+ {k:'tell',h:'ArrayList إيه؟',b:'الأري حجمه ثابت. أما <b dir="ltr">ArrayList</b> فبيكبر وبيصغّر لوحده لما نضيف أو نشيل.',code:'import java.util.ArrayList;\n\nArrayList<String> names = new ArrayList<>();\nnames.add("Ali");\nnames.add("Sara");\nSystem.out.println(names.size()); // 2\nSystem.out.println(names.get(0)); // Ali',d:'الجزء <b dir="ltr">&lt;String&gt;</b> بيحدد نوع العناصر اللي جوه القايمة.<br>بنستخدم <b dir="ltr">size()</b> مش length، و<b dir="ltr">get(i)</b> مش <b dir="ltr">[i]</b>. والعدّ لسه بيبدأ من 0.'},
+ {k:'match',q:'وصّل الأمر بوظيفته',p:[['add(x)','يضيف عنصر'],['get(i)','يجيب عنصر من رقمه'],['size()','عدد العناصر'],['remove(i)','يشيل العنصر ده']]},
+ {k:'mcq',q:'إيه ميزة ArrayList عن الأري؟',o:['حجمه بيتغيّر','بيشيل أنواع مختلفة مع بعض','مفيش فرق'],a:0,w:'بيكبر وبيصغر حسب الحاجة.'},
+ {k:'bug',q:'فين الغلطة؟',l:['ArrayList<String> a = new ArrayList<>();','a.add("x");','System.out.println(a.length);'],a:2,w:'في ArrayList بنستخدم <b dir="ltr">size()</b>.'},
+ {k:'fill',q:'اجيب العنصر الأول:',pre:'System.out.println(list.',post:'(0));',o:['get','at','[0]'],a:0,w:'الأمر هو <b dir="ltr">get</b>.'},
+ {k:'mcq',q:'قيمة size بعد السطور دي؟',code:'ArrayList<Integer> a = new ArrayList<>();\na.add(5);\na.add(8);\na.remove(0);',o:['0','1','2'],a:1,w:'ضفنا اتنين وشلنا واحد، فاتبقى 1.'},
+ {k:'mcq',q:'أنهي سطر صح؟',o:['ArrayList<int>','ArrayList<Integer>','ArrayList<Int>'],a:1,w:'جوه الـ ArrayList بنستخدم <b dir="ltr">Integer</b> مش <b dir="ltr">int</b>.'}]},
+{id:'al2',t:'نلف على ArrayList',e:'🔁',g:'🧱 ركّب الحلقة',s:[
+ {k:'tell',h:'نلف على القايمة',b:'نفس طرق الأري: <b dir="ltr">for</b> العادية أو <b dir="ltr">for-each</b>.',code:'ArrayList<Integer> nums = new ArrayList<>();\nnums.add(4); nums.add(8); nums.add(15);\n\nfor (int i = 0; i < nums.size(); i++)\n    System.out.println(nums.get(i));\n\nfor (int n : nums)\n    System.out.println(n);',d:'الفرق الوحيد عن الأري: <b dir="ltr">size()</b> مكان <b dir="ltr">length</b>، و <b dir="ltr">get(i)</b> مكان <b dir="ltr">[i]</b>.'},
+ {k:'tell',h:'أوامر زيادة',b:'ArrayList فيها أوامر كتير مفيدة.',code:'list.set(1, 99);       // غيّر العنصر رقم 1\nlist.contains(5);     // موجود؟ true أو false\nlist.indexOf(8);      // مكانه\nlist.isEmpty();       // فاضية؟\nlist.clear();         // امسح الكل',d:'<b dir="ltr">remove</b> بتشتغل برقم الخانة. ولو عندك <b dir="ltr">ArrayList&lt;Integer&gt;</b> وعايز تشيل قيمة معينة، خد بالك لأن الرقم ممكن يتفهم كرقم خانة.'},
+ {k:'mcq',q:'هيطبع إيه؟',code:'ArrayList<Integer> a = new ArrayList<>();\na.add(10); a.add(20); a.add(30);\na.set(1, 99);\nSystem.out.println(a);',o:['[10, 20, 30]','[10, 99, 30]','[10, 99]'],a:1,w:'<b dir="ltr">set</b> بتغيّر القيمة في الخانة رقم 1.'},
+ {k:'mcq',q:'هيطبع إيه؟',code:'ArrayList<Integer> a = new ArrayList<>();\na.add(2); a.add(4); a.add(6);\nint s = 0;\nfor (int n : a) s += n;\nSystem.out.println(s);',o:['6','12','24'],a:1,w:'2 + 4 + 6 = 12.'},
+ {k:'build',q:'ركّب for-each بتلف على nums',t:['for','(','int n :','nums',')','{','nums.size()'],a:['for','(','int n :','nums',')','{'],w:'الشكل: for (نوع متغير : القايمة) {'},
+ {k:'mcq',q:'<b dir="ltr">list.contains(5)</b> بترجّع إيه؟',o:['رقم','true أو false','نص'],a:1,w:'بترجّع boolean.'},
+ {k:'tell',h:'🏆 ملخص الجزء ده',b:'<ul><li>الـ String له أوامر زي <b dir="ltr">length()</b> و <b dir="ltr">charAt()</b> و <b dir="ltr">equals()</b></li><li>الميثود بتتكتب مرة وتتنادى كتير، وبتاخد باراميترز وممكن ترجّع قيمة</li><li>الـ ArrayList أري بيكبر ويصغر</li></ul>جاهز للـ OOP! 🏛️'}]}
+]}
+);
+/* ===== بلوك 3: OOP الجزء الأول (حطه بعد بلوك 2 وقبل LRN_SOON) ===== */
+LRN_U.push(
+{id:'oop',t:'OOP: الكلاس والأوبجكت',e:'🏛️',c:'#7c3aed',lessons:[
+{id:'oo1',t:'الكلاس والأوبجكت',e:'🚗',g:'🐞 اصطاد الغلطة',s:[
+ {k:'tell',h:'الكلاس = تصميم، الأوبجكت = حاجة حقيقية',b:'<b dir="ltr">Class</b> هو القالب أو التصميم. و<b dir="ltr">Object</b> هو الحاجة الحقيقية اللي بتتعمل منه بـ <b dir="ltr">new</b>.',code:'class Car {\n    String color;\n    int speed;\n}\n\nCar c1 = new Car();\nc1.color = "red";\nc1.speed = 120;',n:'Car هو التصميم، و c1 عربية حقيقية.',d:'<b>فكّر في قالب الكعك:</b> القالب واحد، ونقدر نعمل منه كعك كتير. كل كعكة منفصلة وليها زخرفتها.<br>المتغيرات اللي جوه الكلاس (<b dir="ltr">color</b> و<b dir="ltr">speed</b>) اسمها <b>Fields</b>، وكل أوبجكت ليه نسخته الخاصة منها.<br>و<b dir="ltr">new</b> هي اللي بتعمل الأوبجكت فعلاً في الذاكرة.'},
+ {k:'match',q:'وصّل المصطلح بمعناه',p:[['Class','التصميم أو القالب'],['Object','حاجة حقيقية اتعملت من الكلاس'],['Field','متغير جوه الكلاس'],['new','بتعمل أوبجكت جديد']]},
+ {k:'mcq',q:'إيه اللي بيعمل أوبجكت من الكلاس؟',o:['new','class','static'],a:0,w:'<b dir="ltr">new</b> بتحجز مكان للأوبجكت في الذاكرة.'},
+ {k:'fill',q:'اعمل أوبجكت من Car:',pre:'Car c1 = ',post:' Car();',o:['new','make','create'],a:0,w:'الكلمة هي <b dir="ltr">new</b>.'},
+ {k:'bug',q:'فين الغلطة؟',l:['class Dog { String name; }','Dog d = Dog();','d.name = "Rex";'],a:1,w:'ناقص <b dir="ltr">new</b>: <b dir="ltr">new Dog()</b>.'},
+ {k:'mcq',q:'كام أوبجكت اتعمل هنا؟',code:'Car a = new Car();\nCar b = new Car();\nCar c = a;',o:['3','2','1'],a:1,w:'<b dir="ltr">new</b> اتكتبت مرتين. و c بيشاور على نفس أوبجكت a.'},
+ {k:'mcq',q:'هيطبع إيه؟',code:'Car c1 = new Car();\nc1.color = "red";\nCar c2 = new Car();\nSystem.out.println(c2.color);',o:['red','null','0'],a:1,w:'c2 أوبجكت جديد ومحدش حط فيه لون، فالقيمة الافتراضية للـ String هي null.'}]},
+{id:'oo2',t:'الميثودز جوه الكلاس',e:'⚙️',g:'🧱 ركّب الميثود',s:[
+ {k:'tell',h:'الأوبجكت ليه بيانات وتصرفات',b:'الأوبجكت ليه <b>بيانات</b> (Fields) وله <b>تصرفات</b> (Methods) بتشتغل على البيانات دي.',code:'class Car {\n    int speed;\n\n    void accelerate() {\n        speed += 10;\n    }\n\n    void show() {\n        System.out.println("Speed: " + speed);\n    }\n}\n\nCar c = new Car();\nc.accelerate();\nc.accelerate();\nc.show(); // Speed: 20',d:'لاحظ إن الميثودز هنا من غير <b dir="ltr">static</b>. دي ميثودز بتشتغل على أوبجكت معين، فبنناديها بـ <b dir="ltr">اسم الأوبجكت.الميثود()</b>.<br>وجوه الميثود نقدر نكتب <b dir="ltr">speed</b> على طول لأنها بتشوف بيانات الأوبجكت اللي اتنادت عليه.'},
+ {k:'mcq',q:'قيمة <b dir="ltr">b.speed</b> في الآخر؟',code:'Car a = new Car();\nCar b = new Car();\na.accelerate();\na.accelerate();\nb.accelerate();',o:['30','10','20'],a:1,w:'كل أوبجكت ليه speed خاصة بيه. b اتزوّد مرة واحدة فقط.'},
+ {k:'fill',q:'نادي الميثود على الأوبجكت c:',pre:'c',post:'accelerate();',o:['.','->',':'],a:0,w:'بنستخدم النقطة.'},
+ {k:'bug',q:'أنهي سطر غلط؟',l:['Car c = new Car();','accelerate();','c.show();'],a:1,w:'لازم نقول على أنهي أوبجكت: <b dir="ltr">c.accelerate();</b>.'},
+ {k:'build',q:'ركّب ميثود بتزوّد speed بـ 5',t:['void','boost()','{','speed += 5;','}','return speed;','static'],a:['void','boost()','{','speed += 5;','}'],w:'من غير static وبدون return لأنها بتعدّل بس.'},
+ {k:'match',q:'وصّل الكلمة بمعناها',p:[['Field','بيانات الأوبجكت'],['Method','تصرف بيعمله الأوبجكت'],['c.show()','ننادي ميثود على أوبجكت'],['c.speed','نقرا بيان من الأوبجكت']]}]},
+{id:'oo3',t:'Constructor و this',e:'🏗️',g:'🐞 اصطاد الغلطة',s:[
+ {k:'tell',h:'Constructor: بيجهّز الأوبجكت',b:'الـ <b dir="ltr">Constructor</b> ميثود خاصة بتشتغل أول ما نعمل <b dir="ltr">new</b>، وبنستخدمها نحط القيم الأولى.',code:'class Student {\n    String name;\n    int age;\n\n    Student(String name, int age) {\n        this.name = name;\n        this.age = age;\n    }\n}\n\nStudent s = new Student("Ali", 15);',d:'<b>مميّزاته:</b> اسمه نفس اسم الكلاس بالظبط، ومن غير نوع <b dir="ltr">return</b> (حتى <b dir="ltr">void</b> مش بنكتبها).<br><b dir="ltr">this</b> معناها "الأوبجكت ده". لما الباراميتر ليه نفس اسم الفيلد، <b dir="ltr">this.name</b> بتشاور على الفيلد، و<b dir="ltr">name</b> لوحدها بتشاور على الباراميتر.'},
+ {k:'mcq',q:'إيه اللي بيميز الـ Constructor؟',o:['اسمه زي الكلاس ومن غير نوع return','لازم يبدأ بـ void','لازم يبقى static'],a:0,w:'اسمه نفس اسم الكلاس وبدون نوع.'},
+ {k:'bug',q:'فين المشكلة؟',l:['class P {','    int x;','    P(int x) { x = x; }','}'],a:2,w:'<b dir="ltr">x = x</b> بتحط الباراميتر في نفسه. المفروض <b dir="ltr">this.x = x</b>.'},
+ {k:'mcq',q:'قيمة <b dir="ltr">p.name</b>؟',code:'class P {\n    String name;\n    P(String name) { name = name; }\n}\nP p = new P("Ali");',o:['Ali','null','خطأ'],a:1,w:'الفيلد لسه ما اتحطش فيه حاجة، فهو null.'},
+ {k:'fill',q:'كمّل السطر:',pre:'    ',post:'.name = name;',o:['this','self','my'],a:0,w:'الكلمة هي <b dir="ltr">this</b>.'},
+ {k:'tell',h:'لو مكتبناش Constructor',b:'جافا بتعمل constructor فاضي تلقائياً. بس لو كتبت إنت واحد بباراميترز، جافا مبتعملش الفاضي.',code:'class A { }                 // جافا بتديه constructor فاضي\nclass B { B(int x) { } }     // دلوقتي new B() مش شغالة',d:'لو عايز الاتنين، اكتبهم إنت. وكمان ينفع تعمل أكتر من constructor باختلاف الباراميترز (Overloading).'},
+ {k:'mcq',q:'عندك <b dir="ltr">Student(String n)</b> بس. هل <b dir="ltr">new Student()</b> هتشتغل؟',o:['أيوه','لأ'],a:1,w:'لما كتبنا constructor بباراميتر، الفاضي ماتعملش.'}]}
+]},
+{id:'enc',t:'التغليف وstatic',e:'🔒',c:'#0f766e',lessons:[
+{id:'oo4',t:'Encapsulation: private و getters/setters',e:'🔒',g:'🔗 وصّل الكلمة',s:[
+ {k:'tell',h:'نحمي البيانات بـ private',b:'نخلّي الفيلد <b dir="ltr">private</b> ونعمل ميثودز <b dir="ltr">public</b> يتعاملوا معاه. ده اسمه <b>Encapsulation</b>.',code:'class Account {\n    private double balance;\n\n    public double getBalance() { return balance; }\n\n    public void deposit(double amount) {\n        if (amount > 0) balance += amount;\n    }\n}',d:'<b>فكّر في ماكينة ATM:</b> مفيش حد بيفتح الماكينة ويلعب في الفلوس. بنستخدم أزرار معينة، والماكينة هي اللي تتأكد إن العملية صح.<br>كده <b dir="ltr">deposit</b> بتمنع إيداع رقم سالب. ولو الفيلد كان public أي حد كان هيكتب <b dir="ltr">balance = -500</b>.'},
+ {k:'mcq',q:'<b dir="ltr">private</b> معناها...',o:['يتشاف من جوه الكلاس بس','يتشاف من كل مكان','للقراءة بس'],a:0,w:'مفيش كلاس تاني يقدر يوصله مباشرةً.'},
+ {k:'mcq',q:'ليه بنخلي الفيلد private؟',o:['عشان نتحكم في القيم الغلط','عشان البرنامج يبقى أسرع','عشان نخبّيه من المبرمجين'],a:0,w:'نتحكم في اللي بيدخل ونمنع القيم الغلط.'},
+ {k:'bug',q:'أنهي سطر هيعمل خطأ؟',l:['Account acc = new Account();','acc.deposit(100);','acc.balance = -500;'],a:2,w:'<b dir="ltr">balance</b> private. نتعامل معاها بالميثودز بس.'},
+ {k:'match',q:'وصّل الكلمة بمعناها',p:[['private','جوه الكلاس بس'],['public','متاح لأي حد'],['getter','ميثود بتقرا الفيلد'],['setter','ميثود بتغيّر الفيلد']]},
+ {k:'fill',q:'اعمل setter للعمر:',pre:'public void ',post:'(int age) { this.age = age; }',o:['setAge','getAge','age'],a:0,w:'الـ setter بيبدأ بـ <b dir="ltr">set</b>.'},
+ {k:'build',q:'ركّب getter بيرجّع name',t:['public String','getName()','{','return name;','}','void'],a:['public String','getName()','{','return name;','}'],w:'getter بيرجّع قيمة، فنوعه نوع الفيلد.'},
+ {k:'mcq',q:'ليه في deposit فيه <b dir="ltr">if (amount &gt; 0)</b>؟',o:['عشان نمنع القيم الغلط','عشان نسرّع البرنامج','مفيش سبب'],a:0,w:'ده مكسب التغليف: الكلاس بيحمي نفسه.'}]},
+{id:'oo5',t:'static و toString',e:'📌',g:'🐞 اصطاد الغلطة',s:[
+ {k:'tell',h:'static: ملك الكلاس كله',b:'اللي بنكتب قبله <b dir="ltr">static</b> بيتبع الكلاس نفسه، مش أوبجكت معين. وكل الأوبجكتات بتشاركه.',code:'class Counter {\n    static int total = 0;\n    int id;\n\n    Counter() {\n        total++;\n        id = total;\n    }\n}\n\nnew Counter();\nnew Counter();\nSystem.out.println(Counter.total); // 2',d:'بنوصل للـ static بـ <b dir="ltr">اسم الكلاس.</b> مش بأوبجكت.<br>وده السبب إن <b dir="ltr">main</b> هي static: جافا بتشغّلها قبل ما يتعمل أي أوبجكت.<br>الميثود الـ static مبتشوفش بيانات أوبجكت معين لأنها مش مربوطة بأوبجكت.'},
+ {k:'mcq',q:'قيمة <b dir="ltr">Counter.total</b> بعد 3 مرات <b dir="ltr">new Counter()</b>؟',o:['0','3','1'],a:1,w:'total مشتركة، وكل constructor بيزوّدها.'},
+ {k:'mcq',q:'المتغير static بيتشارك بين...',o:['كل الأوبجكتات','أوبجكت واحد','مفيش حد'],a:0,w:'نسخة واحدة للكلاس كله.'},
+ {k:'bug',q:'أنهي سطر فيه مشكلة؟',l:['class A {','    int x = 5;','    static void f() { System.out.println(x); }','}'],a:2,w:'الميثود static مش مربوطة بأوبجكت، فمبتشوفش <b dir="ltr">x</b>.'},
+ {k:'tell',h:'toString: نطبع الأوبجكت بشكل مفهوم',b:'لو طبعت أوبجكت مباشرةً هتظهرلك حاجة غريبة. عشان تتحكم، اكتب <b dir="ltr">toString</b>.',code:'class Student {\n    String name;\n    Student(String n) { name = n; }\n\n    @Override\n    public String toString() {\n        return "Student: " + name;\n    }\n}\n\nSystem.out.println(new Student("Ali")); // Student: Ali',d:'من غير <b dir="ltr">toString</b> هتظهر حاجة زي <b dir="ltr">Student@1b6d3586</b> (اسم الكلاس وكود في الذاكرة). و<b dir="ltr">@Override</b> معناها "أنا بغيّر ميثود موجودة أصلاً"، هنفهمها أكتر في الوراثة.'},
+ {k:'mcq',q:'من غير toString، <b dir="ltr">println(obj)</b> بتطبع...',o:['اسم الكلاس وكود غريب','الداتا اللي جواه','خطأ'],a:0,w:'بتطبع عنوان الأوبجكت مش محتواه.'},
+ {k:'mcq',q:'هيطبع إيه؟',code:'ArrayList<Student> list = new ArrayList<>();\nlist.add(new Student("Ali"));\nlist.add(new Student("Sara"));\nSystem.out.println(list.get(1).name);',o:['Ali','Sara','خطأ'],a:1,w:'<b dir="ltr">get(1)</b> بتجيب الأوبجكت التاني، ونقرا الاسم بالنقطة.'}]}
+]}
+);
+/* ===== بلوك 4: الوراثة لحد المشروع الختامي (حطه بعد بلوك 3 وقبل LRN_SOON) ===== */
+LRN_U.push(
+{id:'inh',t:'الوراثة وتعدد الأشكال',e:'🧬',c:'#b45309',lessons:[
+{id:'in1',t:'الوراثة: extends و super',e:'🧬',g:'🐞 اصطاد الغلطة',s:[
+ {k:'tell',h:'الابن بياخد من الأب',b:'الوراثة بتخلّي كلاس (الابن) ياخد كل حاجة من كلاس تاني (الأب) من غير ما نكتبها تاني. بنستخدم <b dir="ltr">extends</b>.',code:'class Animal {\n    String name;\n    void eat() { System.out.println(name + " بياكل"); }\n}\n\nclass Dog extends Animal {\n    void bark() { System.out.println("Woof!"); }\n}\n\nDog d = new Dog();\nd.name = "Rex";\nd.eat();   // موروثة من Animal\nd.bark();',d:'<b>القاعدة اللي تفتكرها:</b> الابن "نوع من" الأب (IS-A). الكلب نوع من الحيوان، فالوراثة مناسبة. لكن العربية مش نوع من العجلة، فمينفعش.<br>الابن ياخد كل الحاجات العامة من الأب، وبيزوّد حاجات خاصة بيه (زي <b dir="ltr">bark</b>).<br>وجافا بتسمح بأب واحد بس لكل كلاس.'},
+ {k:'match',q:'وصّل المصطلح بمعناه',p:[['extends','الكلاس بيورّث من كلاس تاني'],['Superclass','الكلاس الأب'],['Subclass','الكلاس الابن'],['IS-A','علاقة "نوع من"']]},
+ {k:'mcq',q:'<b dir="ltr">Dog extends Animal</b> معناها...',o:['Dog نوع من Animal','Animal نوع من Dog','مفيش علاقة'],a:0,w:'الابن (Dog) نوع من الأب (Animal).'},
+ {k:'mcq',q:'هيحصل إيه؟',code:'Animal a = new Animal();\na.bark();',o:['هيطبع Woof!','خطأ: bark مش موجودة في Animal','هيطبع اسم الحيوان'],a:1,w:'<b dir="ltr">bark</b> بتاعة Dog بس، ومش موجودة في الأب.'},
+ {k:'mcq',q:'كلاس ينفع يورث من كام كلاس؟',o:['واحد بس','اتنين','أي عدد'],a:0,w:'جافا بتسمح بوراثة من أب واحد بس.'},
+ {k:'tell',h:'super: نكلّم الأب',b:'لما الأب ليه constructor بباراميترز، الابن لازم ينادي عليه بـ <b dir="ltr">super(...)</b> في أول سطر.',code:'class Animal {\n    String name;\n    Animal(String name) { this.name = name; }\n}\n\nclass Dog extends Animal {\n    Dog(String name) {\n        super(name);   // ننادي constructor الأب\n    }\n}',d:'الأب بيتبني الأول، وبعدين الابن. فلازم نجهّز الأب بالقيم اللي محتاجها قبل ما نكمّل في الابن.'},
+ {k:'bug',q:'فين المشكلة؟',l:['class Animal {','    Animal(String n) { }','}','class Dog extends Animal {','    Dog() { }','}'],a:4,w:'الأب محتاج <b dir="ltr">String</b>، فالابن لازم يكتب <b dir="ltr">super("...")</b>.'},
+ {k:'fill',q:'ناد constructor الأب:',pre:'    ',post:'(name);',o:['super','this','parent'],a:0,w:'<b dir="ltr">super(...)</b> بتنادي constructor الأب.'}]},
+{id:'in2',t:'Overriding: الابن يغيّر تصرف الأب',e:'🔁',g:'🧱 ركّب الكود',s:[
+ {k:'tell',h:'الابن يعيد كتابة ميثود الأب',b:'لو عايز الابن يتصرف بطريقة مختلفة، بيكتب نفس الميثود من جديد. ده اسمه <b dir="ltr">Overriding</b>.',code:'class Animal {\n    void speak() { System.out.println("..."); }\n}\n\nclass Cat extends Animal {\n    @Override\n    void speak() { System.out.println("Meow"); }\n}\n\nnew Cat().speak(); // Meow',d:'لازم الاسم والباراميترز يبقوا <b>نفسهم بالظبط</b>. و<b dir="ltr">@Override</b> بتخلّي جافا تتأكد إنك فعلاً بتغيّر ميثود موجودة، ولو غلطت في الاسم هتوقفك.'},
+ {k:'mcq',q:'هيطبع إيه؟',code:'class Animal { void speak() { System.out.println("..."); } }\nclass Dog extends Animal {\n    @Override\n    void speak() { System.out.println("Woof"); }\n}\nnew Dog().speak();',o:['...','Woof','الاتنين'],a:1,w:'Dog عمل Override لـ speak.'},
+ {k:'mcq',q:'الفرق بين Overloading و Overriding؟',o:['Overloading: نفس الاسم وباراميترز مختلفة. Overriding: الابن يعيد كتابة ميثود الأب','هما نفس الحاجة','Overriding بتحصل في نفس الكلاس'],a:0,w:'Overriding بين أب وابن، و Overloading في نفس الكلاس.'},
+ {k:'bug',q:'أنهي سطر فيه مشكلة؟',l:['class A { void speak() { } }','class B extends A {','    @Override','    void speek() { }','}'],a:3,w:'الاسم <b dir="ltr">speek</b> غلط. <b dir="ltr">@Override</b> هتكشف الغلطة دي.'},
+ {k:'tell',h:'super.method(): نستفيد من كلام الأب',b:'ممكن الابن يكمّل على تصرف الأب بدل ما يستبدله.',code:'class Cat extends Animal {\n    @Override\n    void speak() {\n        super.speak();            // "..."\n        System.out.println("Meow");\n    }\n}',d:'<b dir="ltr">super.speak()</b> بتنفّذ نسخة الأب الأول، وبعدها الابن يضيف اللي هو عايزه.'},
+ {k:'mcq',q:'هيطبع إيه؟',code:'new Cat().speak(); // Cat بتنادي super.speak() الأول',o:['Meow بس','... ثم Meow','... بس'],a:1,w:'الأب أولاً (...) وبعدين Meow.'},
+ {k:'build',q:'ركّب Override لـ speak',t:['@Override','void speak() {','System.out.println("Hi");','}','static','@Overload'],a:['@Override','void speak() {','System.out.println("Hi");','}'],w:'الكلمة الصح <b dir="ltr">@Override</b> وبدون static.'}]},
+{id:'in3',t:'Polymorphism: أشكال كتير',e:'🎭',g:'🔗 وصّل المصطلح',s:[
+ {k:'tell',h:'نفس الأمر، تصرف مختلف',b:'المتغير من نوع الأب ممكن يشاور على أوبجكت من أي ابن. وجافا بتشغّل ميثود الابن الحقيقي.',code:'Animal[] zoo = { new Dog("Rex"), new Cat("Tom"), new Dog("Max") };\n\nfor (Animal a : zoo) {\n    a.speak();   // كل واحد بيتكلم بطريقته\n}',d:'اسمها <b>Polymorphism</b> يعني "أشكال كتير". ربطنا هنا الأري والحلقة والوراثة مع بعض.<br>الفايدة: كودك يتعامل مع "حيوان" وخلاص، وإنت بعدين تضيف <b dir="ltr">Bird</b> من غير ما تغيّر الحلقة.'},
+ {k:'mcq',q:'هيطبع إيه؟',code:'Animal a = new Cat();\na.speak();',o:['...','Meow','خطأ'],a:1,w:'الأوبجكت الحقيقي قطة، فبتشتغل <b dir="ltr">speak</b> بتاعة Cat.'},
+ {k:'mcq',q:'ليه Polymorphism مفيدة؟',o:['نتعامل مع أنواع كتير بنفس الكود','عشان نخبّي الكود','عشان نوفّر ذاكرة'],a:0,w:'نكتب كود واحد يشتغل مع أي نوع.'},
+ {k:'bug',q:'أنهي سطر هيعمل خطأ؟',l:['Animal a = new Cat();','a.speak();','a.purr();'],a:2,w:'نوع المتغير Animal ومبيعرفش <b dir="ltr">purr</b> حتى لو الأوبجكت قطة.'},
+ {k:'tell',h:'instanceof والـ cast',b:'لو عايز تستخدم حاجة خاصة بالابن، اتأكد من النوع وبعدين حوّله.',code:'if (a instanceof Cat) {\n    Cat c = (Cat) a;\n    c.purr();\n}',d:'<b dir="ltr">instanceof</b> بتسأل "هل ده فعلاً Cat؟". ولو أيوه نعمل cast بـ <b dir="ltr">(Cat)</b> عشان نقدر نستخدم ميثودزه الخاصة. من غير التأكد ممكن البرنامج يقع.'},
+ {k:'match',q:'وصّل المصطلح بمعناه',p:[['Polymorphism','نفس الأمر وتصرف مختلف حسب النوع'],['instanceof','نسأل عن نوع الأوبجكت'],['cast','نحوّل لنوع الابن'],['Override','الابن يغيّر ميثود الأب']]}]}
+]},
+{id:'abs',t:'Abstract و Interface',e:'📐',c:'#be185d',lessons:[
+{id:'ab1',t:'Abstract class',e:'📐',g:'🐞 اصطاد الغلطة',s:[
+ {k:'tell',h:'كلاس ناقص: abstract',b:'الكلاس الـ <b dir="ltr">abstract</b> فكرة مش كاملة. مينفعش نعمل منه أوبجكت، وبيسيب ميثودز من غير جسم لأولاده يكتبوها.',code:'abstract class Shape {\n    abstract double area();   // من غير جسم\n\n    void info() {\n        System.out.println("Area = " + area());\n    }\n}\n\nclass Circle extends Shape {\n    double r;\n    Circle(double r) { this.r = r; }\n    double area() { return Math.PI * r * r; }\n}',d:'<b dir="ltr">Shape</b> مجرد فكرة (شكل إيه بالظبط؟). فمينفعش <b dir="ltr">new Shape()</b>. لكن نعرف إن أي شكل ليه مساحة، فبنجبر الأبناء يكتبوا <b dir="ltr">area()</b> كل واحد بطريقته.'},
+ {k:'mcq',q:'ينفع <b dir="ltr">new Shape()</b>؟',o:['أيوه','لأ'],a:1,w:'الكلاس abstract مينفعش نعمل منه أوبجكت.'},
+ {k:'mcq',q:'الميثود الـ abstract لازم...',o:['الأبناء يكتبوا جسمها','تتكتب في الأب بجسم','تبقى static'],a:0,w:'كل ابن مجبر يعمل لها Override.'},
+ {k:'bug',q:'فين المشكلة؟',l:['abstract class A { abstract void f(); }','class B extends A {','}'],a:1,w:'B لازم يكتب <b dir="ltr">f()</b> لأنها abstract في الأب.'},
+ {k:'fill',q:'خلّي الكلاس abstract:',pre:'',post:' class Shape { }',o:['abstract','static','final'],a:0,w:'الكلمة <b dir="ltr">abstract</b> قبل class.'},
+ {k:'match',q:'وصّل الكلمة بمعناها',p:[['abstract class','كلاس مينفعش نعمل منه أوبجكت'],['abstract method','ميثود من غير جسم'],['Override','الابن يكتب جسم الميثود'],['Shape','مثال لفكرة عامة']]}]},
+{id:'ab2',t:'Interface',e:'📜',g:'🔗 وصّل الكلمة',s:[
+ {k:'tell',h:'Interface: عقد',b:'الـ <b dir="ltr">interface</b> قايمة ميثودز بتقول "اللي ينفّذني لازم يكتب دي". بنستخدم <b dir="ltr">implements</b>.',code:'interface Flyable {\n    void fly();\n}\n\nclass Bird extends Animal implements Flyable {\n    public void fly() {\n        System.out.println("بيطير");\n    }\n}',d:'الكلاس يقدر يورّث من أب واحد، لكن يقدر ينفّذ <b>أكتر من interface</b>. تخيّل واحد ليه أب واحد، لكن عنده كذا مهارة (يسوق، يسبح، يطير).<br>ميثودز الـ interface بتبقى <b dir="ltr">public</b> لما ننفّذها.'},
+ {k:'mcq',q:'الكلاس يقدر ينفّذ كام interface؟',o:['واحد بس','أي عدد','صفر'],a:1,w:'ينفّذ أي عدد من الـ interfaces.'},
+ {k:'mcq',q:'الكلمة المستخدمة مع interface؟',o:['implements','extends','new'],a:0,w:'<b dir="ltr">implements</b> للـ interface، و <b dir="ltr">extends</b> للكلاس.'},
+ {k:'match',q:'وصّل الكلمة بمعناها',p:[['extends','وراثة من كلاس'],['implements','تنفيذ interface'],['abstract','ميثود من غير جسم في كلاس'],['interface','عقد فيه ميثودز']]},
+ {k:'bug',q:'أنهي سطر فيه مشكلة؟',l:['interface A { void f(); }','class B implements A {','    void f() { }','}'],a:2,w:'ميثودز الـ interface public، فلازم نكتب <b dir="ltr">public void f()</b>.'},
+ {k:'mcq',q:'إمتى نختار interface وإمتى abstract class؟',o:['interface لما عايز "قدرة" بين كلاسات مش مرتبطة، و abstract class لما فيه أساس مشترك','دايماً interface','دايماً abstract class'],a:0,w:'interface للقدرات، و abstract class للأساس المشترك.'}]}
+]},
+{id:'exc',t:'الأخطاء (Exceptions)',e:'🚨',c:'#dc2626',lessons:[
+{id:'ex1',t:'try و catch',e:'🛟',g:'🐞 اصطاد الغلطة',s:[
+ {k:'tell',h:'نمسك الخطأ',b:'لما يحصل خطأ وقت التشغيل، البرنامج بيقع. بـ <b dir="ltr">try / catch</b> نمسك الخطأ ونكمّل.',code:'try {\n    int[] a = new int[3];\n    a[5] = 1;\n} catch (ArrayIndexOutOfBoundsException e) {\n    System.out.println("خطأ: " + e.getMessage());\n}\nSystem.out.println("كملنا");',d:'الكود المشكوك فيه بنحطه في <b dir="ltr">try</b>. لو حصل خطأ بيروح لـ <b dir="ltr">catch</b> ويكمّل البرنامج عادي.<br>الأحسن نمسك نوع الخطأ بالتحديد زي <b dir="ltr">ArithmeticException</b> بدل ما نمسك أي حاجة.'},
+ {k:'mcq',q:'هيطبع إيه؟',code:'try {\n    int x = 10 / 0;\n} catch (ArithmeticException e) {\n    System.out.println("A");\n}\nSystem.out.println("B");',o:['A و B','B بس','خطأ ويقع'],a:0,w:'القسمة على صفر اتمسكت وبعدها البرنامج كمّل.'},
+ {k:'mcq',q:'<b dir="ltr">ArrayIndexOutOfBoundsException</b> بتحصل إمتى؟',o:['لما نطلب خانة مش موجودة','لما ننسى ;','لما نستخدم int بدل double'],a:0,w:'ده الخطأ اللي اتعلمناه في الأري.'},
+ {k:'tell',h:'finally و throw',b:'<b dir="ltr">finally</b> بتتنفّذ دايماً. و<b dir="ltr">throw</b> بترمي خطأ بإيدينا.',code:'void setAge(int age) {\n    if (age < 0)\n        throw new IllegalArgumentException("العمر مينفعش سالب");\n    this.age = age;\n}\n\ntry { setAge(-5); }\ncatch (IllegalArgumentException e) { System.out.println(e.getMessage()); }\nfinally { System.out.println("خلصنا"); }',d:'<b dir="ltr">throw</b> مفيدة جداً مع الـ Encapsulation: الكلاس يرفض القيم الغلط ويبلّغ بالمشكلة بدل ما يسيبها تعدّي.'},
+ {k:'mcq',q:'<b dir="ltr">finally</b> بتتنفّذ...',o:['دايماً','لو حصل خطأ بس','لو معملش خطأ بس'],a:0,w:'بتشتغل في الحالتين.'},
+ {k:'fill',q:'كمّل:',pre:'try { ... } ',post:' (Exception e) { }',o:['catch','finally','throw'],a:0,w:'<b dir="ltr">catch</b> بتمسك الخطأ.'},
+ {k:'bug',q:'أنهي جزء ناقص؟',l:['try {','    int x = 5 / 0;','}','System.out.println("done");'],a:2,w:'الـ <b dir="ltr">try</b> لازم يتبعه <b dir="ltr">catch</b> أو <b dir="ltr">finally</b>.'},
+ {k:'mcq',q:'<b dir="ltr">throw</b> بتعمل إيه؟',o:['بترمي خطأ بإيدينا','بتمسك الخطأ','بتتجاهل الخطأ'],a:0,w:'بنرمي خطأ لما نلاقي قيمة غلط.'}]}
+]},
+{id:'fin',t:'المشروع الختامي',e:'🎓',c:'#16a34a',lessons:[
+{id:'fn1',t:'مشروع: مكتبة صغيرة',e:'📖',g:'🧱 ركّب الحماية',s:[
+ {k:'tell',h:'🎯 هنبني مكتبة بكل اللي اتعلمناه',b:'هنعمل كلاس <b dir="ltr">Book</b> وكلاس <b dir="ltr">Library</b>. كلاس Book فيه تغليف و constructor، والمكتبة بتخزّن الكتب في <b dir="ltr">ArrayList</b>.',code:'class Book {\n    private String title;\n    private boolean available = true;\n\n    Book(String title) { this.title = title; }\n\n    String getTitle() { return title; }\n    boolean isAvailable() { return available; }\n    void borrow() { available = false; }\n\n    @Override\n    public String toString() { return title; }\n}',d:'شوف الحاجات اللي استخدمناها: <b>كلاس وأوبجكت</b>، و<b>private</b> مع getters، و<b>constructor</b>، و<b>toString</b>. كلها اتعلمناها.'},
+ {k:'tell',h:'كلاس المكتبة',b:'بتخزّن الكتب في ArrayList وبتدوّر عليها بحلقة.',code:'class Library {\n    private ArrayList<Book> books = new ArrayList<>();\n\n    void add(Book b) { books.add(b); }\n\n    Book find(String title) {\n        for (Book b : books) {\n            if (b.getTitle().equals(title)) return b;\n        }\n        return null;   // مش لاقيينه\n    }\n}',d:'اللي اتعلمناه هنا اتجمّع: <b>ArrayList</b> و<b>for-each</b> و<b>equals</b> للمقارنة و<b>return</b> من ميثود. و<b dir="ltr">null</b> معناها "مفيش حاجة".'},
+ {k:'mcq',q:'ليه <b dir="ltr">title</b> معمول <b dir="ltr">private</b>؟',o:['عشان نتحكم في اللي بيحصل لها (Encapsulation)','عشان البرنامج يبقى أسرع','مفيش سبب'],a:0,w:'التغليف بيحمي البيانات.'},
+ {k:'mcq',q:'لو <b dir="ltr">find</b> مالقتش الكتاب بترجّع إيه؟',o:['null','0','خطأ'],a:0,w:'بترجّع <b dir="ltr">null</b> في الآخر.'},
+ {k:'bug',q:'أنهي سطر هيعمل NullPointerException؟',l:['Book b = lib.find("Zzz");','b.borrow();','System.out.println("done");'],a:1,w:'<b dir="ltr">b</b> ممكن تبقى null، ولو نادينا عليها ميثود البرنامج هيقع.'},
+ {k:'build',q:'ركّب حماية قبل ما تستعير',t:['if','(','b != null',')','{','b.borrow();','}','b == null'],a:['if','(','b != null',')','{','b.borrow();','}'],w:'بنتأكد إن b مش null قبل ما ننادي عليها.'},
+ {k:'tell',h:'🎓 مبروك! خلصت الكورس',b:'مشيت من أول <b dir="ltr">System.out.println</b> لحد الـ OOP. إنت دلوقتي تعرف:<ul><li>المتغيرات والعمليات والشروط والحلقات</li><li>المصفوفات والـ String والـ ArrayList</li><li>الميثودز</li><li>الكلاس والأوبجكت والتغليف والوراثة والـ Polymorphism</li><li>الـ abstract والـ interface والـ Exceptions</li></ul>الخطوة الجاية: اعمل مشاريع بنفسك. ده أحسن طريقة للتثبيت. 🚀',d:'نصيحة: ابدأ بمشروع صغير (لعبة تخمين أو برنامج درجات)، وكل ما تتعلم حاجة جديدة حاول تستخدمها فيه. ومتخافش من الأخطاء، هي اللي بتعلّمك.'}]}
+]}
+);
+/* ===== بلوك 5أ: محرك التجارب الحية والألعاب + محتوى أول 5 وحدات (حطه بعد بلوك 4 وقبل LRN_SOON) ===== */
+function lrnLabCode(s,v){const c=typeof s.code==='function'?s.code(v):s.code,h=s.hl?s.hl(v):null;if(!h)return lrnCode(c);return '<div class="lncode lnlines" dir="ltr">'+c.split('\n').map((ln,i)=>'<div class="lndl'+(h.includes(i)?' on':'')+'"><b>'+(i+1)+'</b><code>'+lrnHl(ln)+'</code></div>').join('')+'</div>'}
+function lrnLabOut(s,v){const o=s.out?String(s.out(v)):'';return '<div class="lnout"><small>🖥️ الناتج</small><div dir="auto">'+(o?esc(o).replace(/\n/g,'<br>'):'<span class="mute">(مفيش حاجة)</span>')+'</div></div>'+(s.note?'<div class="lnnote">'+s.note(v)+'</div>':'')}
+function lrnLabHtml(s){const m=LRN.mem;if(!m.v){m.v={};s.ctl.forEach(c=>m.v[c.id]=c.v)}const v=m.v;
+  const ctl=s.ctl.map(c=>{let i;
+    if(c.t==='num')i='<input type="range" min="'+c.min+'" max="'+c.max+'" value="'+v[c.id]+'" oninput="lrnLab(\''+c.id+'\',this.value,1)"><b class="lnlv" id="lv_'+c.id+'" dir="ltr">'+v[c.id]+'</b>';
+    else if(c.t==='sel')i='<select onchange="lrnLab(\''+c.id+'\',this.value,0)">'+c.o.map(o=>'<option'+(o===v[c.id]?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select>';
+    else i='<input type="text" maxlength="16" dir="auto" value="'+esc(v[c.id])+'" oninput="lrnLab(\''+c.id+'\',this.value,0)">';
+    return '<label class="lnctl"><span>'+esc(c.l)+'</span>'+i+'</label>'}).join('');
+  return '<div class="lncard"><div class="lnmis">🧪 تجربة حية</div><h3 class="lnq">'+s.h+'</h3><p>'+s.b+'</p><div class="lnctls">'+ctl+'</div><div id="labcode">'+lrnLabCode(s,v)+'</div><div id="labout">'+lrnLabOut(s,v)+'</div></div>'}
+function lrnLab(id,val,n){const s=lrnS(),v=LRN.mem.v;v[id]=n?+val:val;const e=document.getElementById('lv_'+id);if(e)e.textContent=val;const a=document.getElementById('labcode'),b=document.getElementById('labout');if(a)a.innerHTML=lrnLabCode(s,v);if(b)b.innerHTML=lrnLabOut(s,v)}
+function lrnDryHtml(s){const m=LRN.mem;if(m.r===undefined){m.r=0;m.mm=0;m.pick=null}const c=LRN.chk,g=c&&c.ok,r=s.st[m.r],pv=m.r?s.st[m.r-1]:null,old=pv?pv[4]:(s.init||{}),vars=g?r[4]:old,outs=(g?r[7]:pv?pv[7]:'')||'',hl=[].concat(r[0]);
+  return '<div class="lncard"><div class="lnmis">🕵️ خطوة '+(m.r+1)+' من '+s.st.length+'</div><h3 class="lnq">'+s.q+'</h3>'
+  +'<div class="lncode lnlines" dir="ltr">'+s.code.split('\n').map((ln,i)=>'<div class="lndl'+(hl.includes(i)?' on':'')+'"><b>'+(i+1)+'</b><code>'+lrnHl(ln)+'</code></div>').join('')+'</div>'
+  +'<div class="lnvars">'+Object.keys(vars).map(k=>'<span class="lnvar'+(g&&String(old[k])!==String(vars[k])?' chg':'')+'" dir="ltr">'+esc(k)+' = <b>'+esc(String(vars[k]))+'</b></span>').join('')+'</div>'
+  +(outs?'<div class="lnout"><small>🖥️ الناتج لحد دلوقتي</small><div dir="auto">'+esc(outs).replace(/\n/g,'<br>')+'</div></div>':'')
+  +'<h3 class="lnq" style="font-size:16px">'+r[1]+'</h3><div class="lnchips" style="justify-content:center">'+r[2].map((o,i)=>'<button class="lnchip'+(c?(i===r[3]?' ok':i===m.pick?' no':''):'')+'" onclick="lrnDry('+i+')">'+esc(o)+'</button>').join('')+'</div></div>'}
+function lrnDry(i){const s=lrnS(),m=LRN.mem;if(LRN.chk)return;m.pick=i;lrnRound(i===s.st[m.r][3],{i:i})}
+function lrnAdd(id,at,a){for(const u of LRN_U){const l=u.lessons.find(x=>x.id===id);if(l){l.s.splice(Math.min(at,l.s.length),0,...a);return}}}
+const zN=(id,l,min,max,v)=>({id:id,l:l,t:'num',min:min,max:max,v:v}),zT=(id,l,v)=>({id:id,l:l,t:'txt',v:v}),zS=(id,l,o)=>({id:id,l:l,t:'sel',o:o,v:o[0]});
+const zL=(h,b,ctl,code,out,hl,note)=>({k:'lab',h:h,b:b,ctl:ctl,code:code,out:out,hl:hl,note:note}),zD=(q,code,init,st)=>({k:'dry',q:q,code:code,init:init,st:st}),zR=(q,bins,it)=>({k:'sort',q:q,bins:bins,it:it,nb:1}),zM=(q,code,c)=>({k:'mines',q:q,code:code,c:c});
+
+/* --- أول برنامج --- */
+lrnAdd('hw1',1,[zL('غيّر الكلمة وشوف اللي بيحصل','اكتب أي كلمة في الخانة وشوف الكود والناتج بيتغيّروا قدامك.',[zT('msg','الكلمة','Hello!')],v=>'System.out.println("'+v.msg+'");',v=>v.msg)]);
+lrnAdd('hw1',99,[zM('اضغط على الأسطر اللي هتشتغل صح، واحذر الأسطر الغلط 💥','// أنهي سطر هيتنفّذ من غير مشاكل؟',[['System.out.println("A");',1],['System.out.printn("B");',0,'الأمر الصح println مش printn.'],['system.out.println("C");',0,'لازم System بحرف S كبير.'],['System.out.println("D")',0,'ناقص ; في آخر السطر.'],['System.out.println("E");',1]])]);
+lrnAdd('hw2',1,[zL('print ولا println؟','بدّل بين الأمرين وشوف الفرق في الناتج.',[zS('cmd','الأمر',['println','print'])],v=>'System.out.'+v.cmd+'("A");\nSystem.out.'+v.cmd+'("B");\nSystem.out.'+v.cmd+'("C");',v=>v.cmd==='println'?'A\nB\nC':'ABC')]);
+lrnAdd('hw2',99,[zD('تابع البرنامج وهو بيطبع','System.out.print("A");\nSystem.out.println("B");\nSystem.out.print("C");\nSystem.out.println("D");',{},[[0,'الناتج بعد السطر ده؟',['A ويفضل في نفس السطر','A وينزل سطر'],0,{},'print بيطبع من غير ما ينزل سطر.','','A'],[1,'والسطر ده؟',['B في سطر جديد','AB في سطر واحد وبعدها ينزل سطر'],1,{},'println بيطبع B جنب A وبعدها بينزل سطر.','','AB'],[2,'والسطر ده؟',['C في أول السطر الجديد','C جنب B'],0,{},'احنا نزلنا سطر قبل كده.','','AB\nC'],[3,'الناتج النهائي؟',['ABCD في سطر واحد','AB في سطر وCD في سطر','AB وC وD كل واحد في سطر'],1,{},'D اتطبعت جنب C وبعدها نزل سطر.','','AB\nCD']])]);
+
+/* --- المتغيرات --- */
+lrnAdd('vr1',1,[zL('المتغير علبة بتتغيّر','حرّك الشريط وشوف قيمة المتغير والكود وهم بيتغيّروا.',[zN('age','age',0,100,15)],v=>'int age = '+v.age+';\nSystem.out.println(age);',v=>v.age)]);
+lrnAdd('vr1',99,[zD('اتبّع المتغيرات سطر بسطر','int a = 3;\nint b = a;\na = 7;\nb = b + a;',{},[[0,'قيمة a بعد السطر ده؟',['3','0','7'],0,{a:3},'a اتعملت وفيها 3.'],[1,'قيمة b؟',['7','3','0'],1,{a:3,b:3},'b خدت نسخة من a، يعني 3.'],[2,'قيمة a دلوقتي؟',['3','7','10'],1,{a:7,b:3},'a اتغيرت لـ 7 لكن b فضلت 3.'],[3,'قيمة b بعد الجمع؟',['10','7','3'],0,{a:7,b:10},'b = 3 + 7 = 10.']])]);
+lrnAdd('vr2',1,[zL('اكتب قيمة وشوف جافا هتعتبرها نوع إيه','جرّب: 42 أو 3.14 أو true أو "Hi" أو "7" أو حاجة غريبة.',[zT('val','القيمة','42')],v=>'x = '+v.val+';',v=>{const x=String(v.val).trim();return /^-?\d+$/.test(x)?'النوع: int (رقم صحيح)':/^-?\d*\.\d+$/.test(x)?'النوع: double (رقم بكسور)':/^(true|false)$/.test(x)?'النوع: boolean':/^".*"$/.test(x)?'النوع: String (كلام)':/^'.'$/.test(x)?'النوع: char (حرف واحد)':'❌ جافا مش فاهمة القيمة دي. جرّب 42 أو 3.14 أو true أو "Hi"'})]);
+lrnAdd('vr2',99,[zR('صنّف القيمة دي حسب نوعها',['int','double','boolean','String'],[['42','int'],['3.14','double'],['true','boolean'],['"Hi"','String'],['-7','int'],['0.5','double'],['false','boolean'],['"7"','String']])]);
+lrnAdd('vr3',1,[zL('اختبر اسم المتغير','اكتب أي اسم وشوف جافا هتقبله ولا لأ. جرّب: 2name أو my age أو class أو studentAge.',[zT('name','الاسم','studentAge')],v=>'int '+v.name+' = 5;',v=>{const n=String(v.name),k=['int','class','double','boolean','String','if','for','while','static','void','new','return','public','private','final'];return !n?'❌ الاسم فاضي':/^[0-9]/.test(n)?'❌ مينفعش يبدأ برقم':/\s/.test(n)?'❌ فيه مسافة':!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(n)?'❌ فيه رمز مش مسموح':k.includes(n)?'❌ كلمة محجوزة في جافا':'✅ اسم صح'+(/^[a-z]/.test(n)?'':' (بس الأحسن يبدأ بحرف صغير)')})]);
+lrnAdd('vr3',99,[zM('اضغط على أسماء المتغيرات الصح، واحذر الغلط 💥','// أنهي اسم تقدر تستخدمه؟',[['studentAge',1],['2name',0,'مينفعش يبدأ برقم.'],['my age',0,'فيه مسافة.'],['total_price',1],['class',0,'كلمة محجوزة في جافا.'],['score',1]])]);
+
+/* --- العمليات والإدخال --- */
+lrnAdd('op1',1,[zL('جرّب العمليات بنفسك','غيّر الرقمين والعملية وشوف الناتج. جرّب القسمة على أرقام مش بتقبل القسمة.',[zN('a','a',-20,20,7),zN('b','b',0,9,2),zS('op','العملية',['+','-','*','/','%'])],v=>'int a = '+v.a+', b = '+v.b+';\nSystem.out.println(a '+v.op+' b);',v=>{const a=v.a,b=v.b;if((v.op==='/'||v.op==='%')&&b===0)return '💥 ArithmeticException: / by zero';return v.op==='+'?a+b:v.op==='-'?a-b:v.op==='*'?a*b:v.op==='/'?Math.trunc(a/b):a%b},null,v=>v.op==='/'?'القسمة بين int و int بتشيل الكسر.':v.op==='%'?'% بترجّع الباقي.':'')]);
+lrnAdd('op1',99,[zD('اتبّع قيمة x','int x = 10;\nx += 5;\nx *= 2;\nx = x % 7;\nx++;',{},[[0,'قيمة x؟',['10','0','5'],0,{x:10},'بدأنا من 10.'],[1,'بعد x += 5؟',['15','5','10'],0,{x:15},'10 + 5 = 15.'],[2,'بعد x *= 2؟',['17','30','20'],1,{x:30},'15 × 2 = 30.'],[3,'بعد x % 7؟',['4','2','0'],1,{x:2},'30 = 4×7 + 2، الباقي 2.'],[4,'بعد x++؟',['2','3','4'],1,{x:3},'2 + 1 = 3.']])]);
+lrnAdd('op2',1,[zL('الدمج بين الكلام والمتغيرات','غيّر الاسم والعمر وشوف الجملة بتتكوّن إزاي.',[zT('name','name','Ali'),zN('age','age',5,30,15)],v=>'String name = "'+v.name+'";\nint age = '+v.age+';\nSystem.out.println(name + " عمره " + age);',v=>v.name+' عمره '+v.age)]);
+lrnAdd('op2',99,[zM('اضغط على الأوامر اللي بتقرا رقم صحيح','// أنهي أمر مناسب لقراءة int؟',[['sc.nextInt()',1],['sc.nextDouble()',0,'دي بتقرا رقم بكسور.'],['sc.nextLine()',0,'دي بتقرا كلام.'],['sc.readInt()',0,'الأمر ده مش موجود في جافا.'],['int n = sc.nextInt();',1]])]);
+
+/* --- الشروط --- */
+lrnAdd('if1',1,[zL('شوف الشرط وهو بيشتغل','حرّك العمر وشوف الفرع اللي هيتنفّذ بيتلوّن.',[zN('age','age',0,40,16)],v=>'int age = '+v.age+';\nif (age >= 18) {\n    System.out.println("مسموح");\n} else {\n    System.out.println("لسه");\n}',v=>v.age>=18?'مسموح':'لسه',v=>v.age>=18?[1,2]:[3,4],v=>'الشرط: '+v.age+' >= 18 ← <b>'+(v.age>=18?'true':'false')+'</b>')]);
+lrnAdd('if1',99,[zR('لو x = 5، الشرط ده نتيجته إيه؟',['true','false'],[['x > 3','true'],['x == 6','false'],['x % 2 == 0','false'],['x <= 5','true'],['x != 5','false'],['x + 1 == 6','true']])]);
+lrnAdd('if2',1,[zL('else if: أول شرط صح هو اللي بيشتغل','حرّك الدرجة وشوف السطر اللي بيتنفّذ.',[zN('g','g',0,100,75)],v=>'int g = '+v.g+';\nif (g >= 90) System.out.println("A");\nelse if (g >= 70) System.out.println("B");\nelse System.out.println("C");',v=>v.g>=90?'A':v.g>=70?'B':'C',v=>v.g>=90?[1]:v.g>=70?[2]:[3])]);
+lrnAdd('if2',4,[zL('جدول المنطق: && و ||','اختار القيمتين والعملية وشوف النتيجة.',[zS('a','a',['true','false']),zS('op','العملية',['&&','||']),zS('b','b',['true','false'])],v=>'boolean r = '+v.a+' '+v.op+' '+v.b+';',v=>{const a=v.a==='true',b=v.b==='true';return v.op==='&&'?(a&&b):(a||b)},null,v=>v.op==='&&'?'&& لازم الاتنين صح.':'|| يكفيه واحد صح.')]);
+lrnAdd('if2',99,[zR('نتيجة التعبير ده إيه؟',['true','false'],[['true && false','false'],['true || false','true'],['!true','false'],['5 > 3 && 2 > 1','true'],['5 < 3 || 1 == 1','true'],['!(4 > 9)','true']])]);
+lrnAdd('if3',1,[zL('switch و break','اختار رقم اليوم وجرّب مع break ومن غير break.',[zN('day','day',1,5,2),zS('brk','break',['مع break','من غير break'])],v=>'int day = '+v.day+';\nswitch (day) {\n    case 1: print("سبت");'+(v.brk==='مع break'?' break;':'')+'\n    case 2: print("أحد");'+(v.brk==='مع break'?' break;':'')+'\n    case 3: print("إثنين");'+(v.brk==='مع break'?' break;':'')+'\n    default: print("يوم تاني");\n}',v=>{const n=['سبت','أحد','إثنين'],d=v.day;if(v.brk==='مع break')return d<=3?n[d-1]:'يوم تاني';return n.slice(d-1).concat('يوم تاني').join(' ')},v=>{const d=v.day,st=d<=3?d+1:5;if(v.brk==='مع break')return [st];const o=[];for(let i=st;i<=5;i++)o.push(i);return o},v=>v.brk==='مع break'?'':'⚠️ من غير break بيكمّل تنفيذ كل الـ cases اللي بعده.')]);
+lrnAdd('if3',99,[zD('اتبّع switch من غير break','int day = 2;\nswitch (day) {\n    case 1: print("A");\n    case 2: print("B");\n    case 3: print("C"); break;\n    default: print("D");\n}',{day:2},[[1,'أنهي case هيبدأ منه؟',['case 1','case 2','default'],1,{day:2},'day = 2 فبيبدأ من case 2.'],[3,'ومفيش break هنا، هيحصل إيه؟',['يخرج على طول','يكمّل لـ case 3','يروح default'],1,{day:2},'من غير break بيكمّل للـ case اللي بعده.','','B'],[4,'الناتج الكلي بعد break؟',['B','BC','BCD'],1,{day:2},'break طلّعتنا قبل default، فالناتج BC.','','BC']])]);
+
+/* --- الحلقات --- */
+lrnAdd('lp1',1,[zL('while وهي بتلف','غيّر آخر رقم وشوف الحلقة بتطبع كام لفة.',[zN('n','آخر رقم',1,8,3)],v=>'int i = 1;\nwhile (i <= '+v.n+') {\n    System.out.println(i);\n    i++;\n}',v=>Array.from({length:v.n},(_,i)=>i+1).join('\n'))]);
+lrnAdd('lp1',99,[zD('اتبّع الحلقة وهي بتجمع','int sum = 0;\nint i = 1;\nwhile (i <= 3) {\n    sum += i;\n    i++;\n}',{},[[0,'قيمة sum؟',['0','1','3'],0,{sum:0},'بدأنا من 0.'],[1,'قيمة i؟',['0','1','3'],1,{sum:0,i:1},'i بدأت من 1.'],[3,'sum بعد أول لفة (i = 1)؟',['3','0','1'],2,{sum:1,i:1},'0 + 1 = 1.'],[4,'قيمة i بعد i++؟',['1','2','3'],1,{sum:1,i:2},'i بقت 2.'],[3,'sum بعد التانية (i = 2)؟',['3','2','1'],0,{sum:3,i:2},'1 + 2 = 3.'],[4,'قيمة i؟',['2','4','3'],2,{sum:3,i:3},'i بقت 3.'],[3,'sum بعد التالتة (i = 3)؟',['5','6','3'],1,{sum:6,i:3},'3 + 3 = 6.'],[4,'i بقت 4. الشرط i <= 3 هيبقى؟',['true ويكمّل','false والحلقة تقف'],1,{sum:6,i:4},'الشرط بقى false فالحلقة وقفت وsum = 6.']])]);
+lrnAdd('lp2',1,[zL('for: غيّر البداية والنهاية والخطوة','شوف الأرقام اللي بتطلع.',[zN('from','البداية',0,5,1),zN('to','النهاية',1,10,5),zS('st','الزيادة',['i++','i += 2'])],v=>'for (int i = '+v.from+'; i <= '+v.to+'; '+v.st+') {\n    System.out.print(i + " ");\n}',v=>{const o=[],k=v.st==='i++'?1:2;for(let i=v.from;i<=v.to;i+=k)o.push(i);return o.join(' ')})]);
+lrnAdd('lp2',99,[zM('اضغط على الحلقات اللي بتطبع 1 2 3 بالظبط 💥','// أنهي حلقة بتطبع 1 2 3؟',[['for (int i = 1; i <= 3; i++)',1],['for (int i = 0; i < 3; i++)',0,'دي بتطبع 0 1 2.'],['for (int i = 1; i < 3; i++)',0,'دي بتوقف قبل 3 فبتطبع 1 2 بس.'],['for (int i = 1; i < 4; i++)',1],['for (int i = 3; i >= 1; i--)',0,'دي بتطبع 3 2 1.']])]);
+lrnAdd('lp3',1,[zL('حلقة جوه حلقة','غيّر الصفوف والأعمدة وشوف الشكل.',[zN('r','الصفوف',1,5,3),zN('c','الأعمدة',1,8,4)],v=>'for (int i = 0; i < '+v.r+'; i++) {\n    for (int j = 0; j < '+v.c+'; j++) {\n        System.out.print("*");\n    }\n    System.out.println();\n}',v=>Array.from({length:v.r},()=>'*'.repeat(v.c)).join('\n'),null,v=>'عدد النجوم = '+v.r+' × '+v.c+' = <b>'+(v.r*v.c)+'</b>')]);
+lrnAdd('lp3',99,[zD('اتبّع break و continue','for (int i = 1; i <= 5; i++) {\n    if (i == 2) continue;\n    if (i == 4) break;\n    print(i);\n}',{},[[3,'لما i = 1، هيطبع؟',['مفيش حاجة','1','2'],1,{i:1},'i مش 2 ولا 4، فبيطبع 1.','','1'],[1,'لما i = 2، continue بتعمل إيه؟',['تطبع 2','تتخطى باقي اللفة','تخرج من الحلقة'],1,{i:2},'continue بتتخطى الطباعة وتروح للفة اللي بعدها.','','1'],[3,'لما i = 3، الناتج بقى؟',['1 3','1 2 3','3'],0,{i:3},'2 اتخطّت، فاتطبع 1 و3.','','1 3'],[2,'لما i = 4، break بتعمل إيه؟',['تتخطى لفة','تخرج من الحلقة خالص','تطبع 4'],1,{i:4},'break طلّعتنا من الحلقة، فالناتج النهائي 1 3.','','1 3']])]);
+/* ===== بلوك 5ب: تجارب وألعاب باقي الوحدات (حطه بعد بلوك 5أ وقبل LRN_SOON) ===== */
+/* --- String --- */
+lrnAdd('st1',1,[zL('جرّب أوامر الـ String','اكتب كلمة وغيّر رقم الحرف وشوف الناتج. جرّب رقم أكبر من الطول.',[zT('s','الكلمة','Java'),zN('idx','الرقم',0,8,0)],v=>'String s = "'+v.s+'";\nSystem.out.println(s.length());\nSystem.out.println(s.charAt('+v.idx+'));',v=>v.s.length+'\n'+(v.idx<v.s.length?v.s[v.idx]:'💥 StringIndexOutOfBoundsException'),null,v=>'الحروف مرقّمة من 0 لحد '+(v.s.length-1)+'.')]);
+lrnAdd('st1',99,[{k:'pick',q:'اضغط على الحرف اللي رقمه 3 (العدّ من صفر)',code:'String s = "Cairo";',it:[['C'],['a'],['i'],['r'],['o']],a:3}]);
+lrnAdd('st2',1,[zL('جرّب أوامر المقارنة والبحث','اكتب كلمتين واختار الأمر.',[zT('a','a','Hi'),zT('b','b','hi'),zS('cmd','الأمر',['equals','equalsIgnoreCase','contains','indexOf'])],v=>'String a = "'+v.a+'";\nString b = "'+v.b+'";\nSystem.out.println(a.'+v.cmd+'(b));',v=>v.cmd==='equals'?v.a===v.b:v.cmd==='equalsIgnoreCase'?v.a.toLowerCase()===v.b.toLowerCase():v.cmd==='contains'?v.a.includes(v.b):v.a.indexOf(v.b))]);
+lrnAdd('st2',99,[zM('اضغط على التعبيرات اللي ناتجها true 💥','// أنهي واحد ناتجه true؟',[['"Java".equals("Java")',1],['"Java".equals("java")',0,'الحروف الكبيرة والصغيرة بتفرق في equals.'],['"Java".equalsIgnoreCase("java")',1],['"Java".contains("av")',1],['"Java".contains("x")',0,'x مش موجودة في الكلمة.']])]);
+lrnAdd('st3',1,[zL('عدّاد الحرف جوه كلمة','اكتب كلمة وحرف وشوف الحلقة بتعدّه.',[zT('w','الكلمة','banana'),zT('ch','الحرف','a')],v=>'String s = "'+v.w+'";\nint c = 0;\nfor (int i = 0; i < s.length(); i++) {\n    if (s.charAt(i) == \''+(v.ch||'?').charAt(0)+'\') c++;\n}\nSystem.out.println(c);',v=>{const ch=(v.ch||'').charAt(0);return ch?v.w.split(ch).length-1:0})]);
+lrnAdd('st3',99,[zD('اتبّع الحلقة على حروف الكلمة','String s = "Hi!";\nfor (int i = 0; i < s.length(); i++) {\n    System.out.print(s.charAt(i));\n}',{},[[0,'s.length() بتساوي كام؟',['2','3','4'],1,{length:3},'H و i و ! يعني 3 حروف.'],[2,'لما i = 0، بتطبع؟',['i','H','!'],1,{i:0},'أول حرف رقمه 0.','','H'],[2,'لما i = 1؟',['i','H','!'],0,{i:1},'التاني.','','Hi'],[2,'لما i = 2؟',['i','!','H'],1,{i:2},'آخر حرف.','','Hi!']])]);
+/* --- الميثودز --- */
+lrnAdd('mt1',1,[zL('نادي الميثود كذا مرة','غيّر عدد المرات والاسم وشوف الميثود بتشتغل إزاي.',[zN('n','عدد المرات',1,5,2),zS('name','الاسم',['Ali','Sara','Omar'])],v=>'static void greet(String name) {\n    System.out.println("أهلاً " + name);\n}\n\n'+Array.from({length:v.n},()=>'greet("'+v.name+'");').join('\n'),v=>Array.from({length:v.n},()=>'أهلاً '+v.name).join('\n'))]);
+lrnAdd('mt1',99,[zR('السطر ده تعريف ولا نداء؟',['تعريف ميثود','نداء ميثود'],[['static void hi() {','تعريف ميثود'],['hi();','نداء ميثود'],['static int add(int a, int b) {','تعريف ميثود'],['int r = add(2, 3);','نداء ميثود'],['greet("Ali");','نداء ميثود'],['static void greet(String n) {','تعريف ميثود']])]);
+lrnAdd('mt2',1,[zL('ميثود بتاخد وبترجّع','اختار الميثود والرقمين وشوف القيمة اللي بترجع.',[zS('fn','الميثود',['add','multiply','max']),zN('a','a',-9,9,3),zN('b','b',-9,9,4)],v=>'static int '+v.fn+'(int a, int b) {\n    return '+(v.fn==='add'?'a + b':v.fn==='multiply'?'a * b':'Math.max(a, b)')+';\n}\n\nint r = '+v.fn+'('+v.a+', '+v.b+');',v=>'r = '+(v.fn==='add'?v.a+v.b:v.fn==='multiply'?v.a*v.b:Math.max(v.a,v.b)))]);
+lrnAdd('mt2',99,[zD('اتبّع نداء ميثود جوه ميثود','static int f(int x) {\n    return x * 2;\n}\nint r = f(f(3));',{},[[3,'الأول f(3) بترجّع كام؟',['3','6','9'],1,{},'3 × 2 = 6.'],[3,'وبعدين f(6) بترجّع؟',['12','6','8'],0,{},'6 × 2 = 12.'],[3,'قيمة r في الآخر؟',['6','12','3'],1,{r:12},'r = 12.']])]);
+lrnAdd('mt3',1,[zL('جرّب Math','اختار الأمر والأرقام. جرّب sqrt مع رقم سالب.',[zS('fn','الأمر',['Math.max','Math.min','Math.pow','Math.abs','Math.sqrt']),zN('a','a',-20,20,-7),zN('b','b',1,9,3)],v=>'System.out.println('+v.fn+'('+v.a+(v.fn==='Math.max'||v.fn==='Math.min'||v.fn==='Math.pow'?', '+v.b:'')+'));',v=>{const f=v.fn,a=v.a,b=v.b;const d=x=>Number.isInteger(x)?x+'.0':String(x);return f==='Math.max'?Math.max(a,b):f==='Math.min'?Math.min(a,b):f==='Math.abs'?Math.abs(a):f==='Math.pow'?d(Math.pow(a,b)):a<0?'NaN (مفيش جذر لرقم سالب)':d(Math.sqrt(a))})]);
+lrnAdd('mt3',99,[zM('اضغط على التعبيرات اللي ناتجها 8 (أو 8.0) 💥','// أنهي واحد ناتجه 8؟',[['Math.max(8, 3)',1],['Math.abs(-8)',1],['Math.min(8, 3)',0,'دي بترجّع 3.'],['Math.sqrt(16)',0,'دي بترجّع 4.0.'],['Math.pow(2, 3)',1]])]);
+/* --- ArrayList --- */
+lrnAdd('al1',1,[zL('جرّب أوامر ArrayList','اختار أمر وشوف القايمة بعده والقيمة اللي رجعت.',[zS('op','الأمر',['add("Omar")','remove(0)','size()','get(1)','contains("Ali")','clear()'])],v=>'ArrayList<String> list = new ArrayList<>();\nlist.add("Ali");\nlist.add("Sara");\n\nlist.'+v.op+';',v=>{const l=['Ali','Sara'],o=v.op;if(o==='add("Omar")')return 'القايمة بقت: ['+l.concat('Omar').join(', ')+']';if(o==='remove(0)')return 'اتشال Ali. القايمة: ['+l.slice(1).join(', ')+']';if(o==='size()')return 'رجّعت: 2';if(o==='get(1)')return 'رجّعت: Sara';if(o==='contains("Ali")')return 'رجّعت: true';return 'القايمة بقت فاضية: []'})]);
+lrnAdd('al1',99,[zD('اتبّع القايمة وهي بتكبر','ArrayList<Integer> a = new ArrayList<>();\na.add(5);\na.add(8);\na.add(1);\na.remove(0);',{list:'[]',size:0},[[1,'القايمة بعد add(5)؟',['[5]','[]','[5, 5]'],0,{list:'[5]',size:1},'القايمة فيها 5 بس.'],[2,'بعد add(8)؟',['[8]','[5, 8]','[8, 5]'],1,{list:'[5, 8]',size:2},'add بتضيف في الآخر.'],[3,'بعد add(1)؟',['[1, 5, 8]','[5, 1]','[5, 8, 1]'],2,{list:'[5, 8, 1]',size:3},'1 اتضافت في الآخر.'],[4,'remove(0) بتشيل إيه؟',['العنصر رقم 0 (يعني 5)','القيمة 0','آخر عنصر'],0,{list:'[8, 1]',size:2},'remove(0) بتشيل اللي في الخانة رقم 0.']])]);
+lrnAdd('al2',1,[zL('لفّة على قايمة أرقام','اكتب أرقام بينها فاصلة واختار العملية.',[zT('nums','الأرقام','4,8,15,16'),zS('mode','العملية',['المجموع','أكبر قيمة','عدد الأرقام الزوجية'])],v=>'for (int n : nums) {\n    '+(v.mode==='المجموع'?'sum += n;':v.mode==='أكبر قيمة'?'if (n > max) max = n;':'if (n % 2 == 0) count++;')+'\n}',v=>{const a=String(v.nums).split(',').map(x=>parseInt(x)).filter(x=>!isNaN(x));if(!a.length)return 'اكتب أرقام';return v.mode==='المجموع'?a.reduce((x,y)=>x+y,0):v.mode==='أكبر قيمة'?Math.max(...a):a.filter(x=>x%2===0).length})]);
+lrnAdd('al2',99,[zR('الأمر ده بيعمل إيه؟',['بيرجّع قيمة','بيغيّر القايمة'],[['list.size()','بيرجّع قيمة'],['list.add(5)','بيغيّر القايمة'],['list.get(0)','بيرجّع قيمة'],['list.remove(0)','بيغيّر القايمة'],['list.contains(5)','بيرجّع قيمة'],['list.clear()','بيغيّر القايمة']])]);
+/* --- OOP --- */
+lrnAdd('oo1',1,[zL('اعمل أوبجكتين وشوف إنهم منفصلين','غيّر لون كل عربية وسرعة الأولى.',[zT('c1','لون c1','red'),zT('c2','لون c2','blue'),zN('sp','سرعة c1',0,200,120)],v=>'Car c1 = new Car();\nc1.color = "'+v.c1+'";\nc1.speed = '+v.sp+';\n\nCar c2 = new Car();\nc2.color = "'+v.c2+'";\n\nSystem.out.println(c1.color + " " + c1.speed);\nSystem.out.println(c2.color + " " + c2.speed);',v=>v.c1+' '+v.sp+'\n'+v.c2+' 0',null,v=>'c2 محدش حط فيها سرعة، فبتبقى <b>0</b>.')]);
+lrnAdd('oo1',99,[zR('السطر ده بيمثّل إيه؟',['Class','Object','Field','Method'],[['class Dog { }','Class'],['new Dog()','Object'],['String name;','Field'],['void bark() { }','Method'],['int age;','Field'],['new Car()','Object']])]);
+lrnAdd('oo2',1,[zL('نادي accelerate كذا مرة','غيّر عدد المرات وشوف إن كل عربية لها سرعتها.',[zN('n','عدد مرات a',0,8,2),zN('st','الزيادة',1,20,10)],v=>'Car a = new Car();\nCar b = new Car();\n\n// a.accelerate() × '+v.n+'\nb.accelerate();',v=>'a.speed = '+(v.n*v.st)+'\nb.speed = '+v.st,null,v=>'b اتنادى عليها مرة واحدة بس، فسرعتها مش بتتأثر بـ a.')]);
+lrnAdd('oo2',99,[zD('اتبّع سرعة كل عربية','Car a = new Car();\nCar b = new Car();\na.accelerate();\na.accelerate();\nb.accelerate();',{'a.speed':0,'b.speed':0},[[2,'بعد a.accelerate() الأولى، a.speed؟',['10','20','0'],0,{'a.speed':10,'b.speed':0},'كل مرة بتزوّد 10.'],[3,'التانية؟',['10','20','30'],1,{'a.speed':20,'b.speed':0},'10 + 10 = 20.'],[4,'بعد b.accelerate()، b.speed؟',['30','10','20'],1,{'a.speed':20,'b.speed':10},'b عربية تانية ليها سرعتها، فبدأت من 0.']])]);
+lrnAdd('oo3',1,[zL('لعبة this في الـ constructor','بدّل بين الحالتين وشوف الفرق.',[zT('name','الاسم','Ali'),zN('age','العمر',5,25,15),zS('m','الـ constructor',['this.name = name','name = name'])],v=>'Student(String name, int age) {\n    '+(v.m==='this.name = name'?'this.name = name;\n    this.age = age;':'name = name;\n    age = age;')+'\n}\n\nStudent s = new Student("'+v.name+'", '+v.age+');',v=>v.m==='this.name = name'?v.name+' - '+v.age:'null - 0',null,v=>v.m==='this.name = name'?'':'⚠️ من غير this الباراميتر بيتحط في نفسه، والفيلد بيفضل فاضي.')]);
+lrnAdd('oo3',99,[zM('اضغط على الـ constructors الصح 💥','// أنهي constructor مكتوب صح؟',[['Student(String name) { this.name = name; }',1],['void Student(String name) { }',0,'الـ constructor مفيهوش void.'],['student(String n) { }',0,'الاسم لازم زي الكلاس بالظبط (S كبيرة).'],['Student() { }',1],['Student(String name) { name = name; }',0,'ناقص this، فالفيلد مش هيتغيّر.']])]);
+lrnAdd('oo4',1,[zL('جرّب التغليف على حساب بنك','حاول تودّع رقم سالب في الحالتين.',[zN('amt','المبلغ',-500,500,100),zS('mode','الفيلد',['public (بنكتب فيه على طول)','private + deposit()'])],v=>v.mode.startsWith('public')?'acc.balance = '+v.amt+';':'acc.deposit('+v.amt+');',v=>v.mode.startsWith('public')?'الرصيد: '+v.amt+(v.amt<0?' 😱 (قيمة غلط عدّت!)':''):(v.amt>0?'الرصيد: '+v.amt+' ✅':'✋ deposit رفضت القيمة دي. الرصيد: 0'))]);
+lrnAdd('oo4',99,[zR('الحاجة دي المفروض تبقى private ولا public؟',['private','public'],[['الفيلد balance','private'],['الميثود deposit()','public'],['الفيلد password','private'],['getName()','public'],['الفيلد age','private'],['setAge()','public']])]);
+lrnAdd('oo5',1,[zL('الـ static بيتشارك','غيّر عدد الأوبجكتات اللي اتعملت وشوف total.',[zN('n','عدد new',0,8,3)],v=>'class Counter {\n    static int total = 0;\n    int id;\n    Counter() { total++; id = total; }\n}\n\n// new Counter() × '+v.n,v=>'Counter.total = '+v.n+(v.n?'\nآخر id = '+v.n:''),null,v=>'total واحدة لكل الأوبجكتات، لكن id لكل أوبجكت ليه واحدة.')]);
+lrnAdd('oo5',99,[zD('اتبّع الـ static','new Counter();\nnew Counter();\nnew Counter();',{total:0,lastId:0},[[0,'بعد أول new، total؟',['1','0','3'],0,{total:1,lastId:1},'total زادت 1.'],[1,'بعد التانية؟',['1','2','3'],1,{total:2,lastId:2},'نفس total اتزوّدت تاني.'],[2,'بعد التالتة؟',['2','3','1'],1,{total:3,lastId:3},'total مشتركة، فوصلت 3.']])]);
+/* --- الوراثة --- */
+lrnAdd('in1',1,[zL('مين بيورّث إيه؟','اختار الكلاس والميثود وشوف يشتغل ولا لأ.',[zS('cls','الكلاس',['Animal','Dog','Cat','Bird']),zS('m','الميثود',['eat()','bark()','meow()','fly()'])],v=>v.cls+' x = new '+v.cls+'();\nx.'+v.m+';',v=>{const ok={Animal:['eat()'],Dog:['eat()','bark()'],Cat:['eat()','meow()'],Bird:['eat()','fly()']};return ok[v.cls].includes(v.m)?'✅ شغّالة':'❌ خطأ: '+v.cls+' مفيهوش '+v.m},null,v=>'كل الأبناء (Dog وCat وBird) بيورثوا <b>eat()</b> من Animal.')]);
+lrnAdd('in1',99,[zR('الكلاس Dog extends Animal. الحاجة دي جت منين؟',['موروث من الأب','خاص بالابن'],[['eat()','موروث من الأب'],['name','موروث من الأب'],['bark()','خاص بالابن'],['wagTail()','خاص بالابن']])]);
+lrnAdd('in2',1,[zL('نوع المتغير ولا نوع الأوبجكت؟','اختار الأوبجكت الحقيقي اللي اتعمل بـ new.',[zS('t','new ...',['Animal','Dog','Cat'])],v=>'Animal a = new '+v.t+'();\na.speak();',v=>({Animal:'...',Dog:'Woof',Cat:'Meow'})[v.t],null,v=>'اللي بيتنفّذ هو ميثود <b>الأوبجكت الحقيقي</b>، مش نوع المتغير.')]);
+lrnAdd('in2',99,[zM('اضغط على الـ Override الصح 💥','// الأب فيه: void speak() { }',[['@Override void speak() { }',1],['@Override void speek() { }',0,'الاسم غلط: speek.'],['@Override int speak() { }',0,'نوع الـ return اتغيّر.'],['@Override void speak(int x) { }',0,'الباراميتر اتغيّر، ده Overloading مش Override.'],['@Override public void speak() { }',1]])]);
+lrnAdd('in3',1,[zL('الحلقة بتتعامل مع أشكال مختلفة','اختار 3 حيوانات وشوف كل واحد بيتكلم إزاي.',[zS('a','1',['Cat','Dog','Bird']),zS('b','2',['Dog','Cat','Bird']),zS('c','3',['Bird','Dog','Cat'])],v=>'Animal[] zoo = { new '+v.a+'(), new '+v.b+'(), new '+v.c+'() };\nfor (Animal a : zoo) {\n    a.speak();\n}',v=>[v.a,v.b,v.c].map(x=>({Dog:'Woof',Cat:'Meow',Bird:'Tweet'})[x]).join('\n'))]);
+lrnAdd('in3',99,[zD('اتبّع الـ Polymorphism','Animal[] zoo = { new Dog(), new Cat() };\nfor (Animal a : zoo) {\n    a.speak();\n}',{},[[2,'أول لفة: a بيشاور على Dog. هيطبع؟',['Meow','Woof','...'],1,{a:'Dog'},'الأوبجكت الحقيقي Dog.','','Woof'],[2,'التانية: a بيشاور على Cat. هيطبع؟',['Woof','Meow','...'],1,{a:'Cat'},'نفس الكود، تصرف مختلف.','','Woof\nMeow']])]);
+lrnAdd('ab1',1,[zL('Abstract: حاول تعمل Shape','اختار الشكل وشوف المساحة. جرّب Shape نفسه.',[zS('sh','new ...',['Circle','Rect','Shape']),zN('a','الرقم',1,10,3)],v=>v.sh==='Shape'?'Shape s = new Shape();':'Shape s = new '+v.sh+'('+v.a+(v.sh==='Rect'?', 2':'')+');\nSystem.out.println(s.area());',v=>v.sh==='Shape'?'❌ خطأ: Shape كلاس abstract مينفعش new':v.sh==='Circle'?(Math.PI*v.a*v.a).toFixed(2):v.a*2)]);
+lrnAdd('ab1',99,[zM('اضغط على الأسطر اللي هتشتغل 💥','// Shape كلاس abstract و Circle و Rect بيورّثوا منه',[['Shape s = new Circle(2);',1],['Shape s = new Shape();',0,'Shape abstract، مينفعش new.'],['Circle c = new Circle(1);',1],['abstract void area() { return 1; }',0,'الميثود الـ abstract مفيهاش جسم.'],['Shape s = new Rect(2, 3);',1]])]);
+lrnAdd('ab2',1,[zL('interface: مين بينفّذ Flyable؟','اختار الكلاس وشوف ينفع يتحط في Flyable ولا لأ.',[zS('w','new ...',['Bird','Dog','Plane'])],v=>'Flyable f = new '+v.w+'();\nf.fly();',v=>v.w==='Bird'?'بيطير 🐦':v.w==='Plane'?'بتطير ✈️':'❌ خطأ: Dog مش بينفّذ Flyable',null,v=>'Bird و Plane بينفّذوا <b>implements Flyable</b>. Dog لأ.')]);
+lrnAdd('ab2',99,[zR('الكلاس ده بيستخدم extends ولا implements؟',['extends','implements'],[['Dog مع Animal (كلاس)','extends'],['Bird مع Flyable (interface)','implements'],['Circle مع Shape (abstract class)','extends'],['Fish مع Swimmable (interface)','implements']])]);
+/* --- الأخطاء --- */
+lrnAdd('ex1',1,[zL('try / catch قدام عينك','غيّر رقم الخانة (الأري فيه 3 خانات بس) وبدّل بين الحالتين.',[zN('i','رقم الخانة',0,5,1),zS('m','الكود',['مع try/catch','من غير try/catch'])],v=>v.m==='مع try/catch'?'int[] a = new int[3];\ntry {\n    a['+v.i+'] = 1;\n    System.out.println("تمام");\n} catch (Exception e) {\n    System.out.println("خطأ اتمسك");\n}\nSystem.out.println("كملنا");':'int[] a = new int[3];\na['+v.i+'] = 1;\nSystem.out.println("تمام");\nSystem.out.println("كملنا");',v=>{const ok=v.i<3;return v.m==='مع try/catch'?(ok?'تمام\nكملنا':'خطأ اتمسك\nكملنا'):(ok?'تمام\nكملنا':'💥 ArrayIndexOutOfBoundsException\n(البرنامج وقف ومفيش حاجة اتطبعت بعدها)')},v=>{const ok=v.i<3;return v.m==='مع try/catch'?(ok?[2,3,7]:[2,5,7]):(ok?[1,2,3]:[1])})]);
+lrnAdd('ex1',99,[zR('الخطأ ده نوعه إيه؟',['خطأ كتابة','خطأ تشغيل'],[['ناقص ; في آخر السطر','خطأ كتابة'],['a[10] والأري فيه 3 خانات','خطأ تشغيل'],['int x = "5";','خطأ كتابة'],['10 / 0','خطأ تشغيل'],['كتبت Sytem بدل System','خطأ كتابة'],['null.length()','خطأ تشغيل']])]);
+/* --- المشروع --- */
+lrnAdd('fn1',2,[zL('جرّب المكتبة بنفسك','اختار كتاب ودوّر عليه. جرّب كتاب مش موجود مع الحالتين.',[zS('t','الكتاب',['Java','Python','Zzz']),zS('g','الكود',['من غير فحص null','مع if (b != null)'])],v=>'Book b = lib.find("'+v.t+'");\n'+(v.g==='من غير فحص null'?'b.borrow();':'if (b != null) {\n    b.borrow();\n}'),v=>{const f=v.t!=='Zzz';return f?'اتستعار ✅':v.g==='من غير فحص null'?'💥 NullPointerException (b = null)':'الكتاب مش موجود، ومفيش حاجة حصلت (آمن) ✅'})]);
+
+const LRN_SOON=[['الكورس خلص، فمفيش "قريباً"']];
+
+/* ---------- الحالة والحفظ ---------- */
+let LRN={v:'map'};
+const lrnProg=()=>(me()&&me().learn)||{};
+const lrnXP=()=>Object.values(lrnProg()).reduce((a,x)=>a+(+x.x||0),0);
+const lrnU=()=>LRN_U.find(u=>u.id===LRN.u),lrnL=()=>lrnU().lessons.find(l=>l.id===LRN.l),lrnS=()=>lrnL().s[LRN.q[LRN.i]];
+const lrnShuf=n=>{const a=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const LRN_PRAISE=['برافو! 👏','عاش يا وحش! 💪','تمام كده! ✅','جامد جداً! 🔥','إنت نار! 🚀','كمّل كده! ⭐','بتفهم بسرعة! 🧠'],LRN_OOPS=['ولا يهمك، جرّب تاني 💙','الغلط بيعلّم 😉','قربت! ركّز شوية 🎯','محصلش حاجة، كمّل 💪'];
+const lrnRnd=s=>s.k==='play'?s.m.length:s.k==='trace'?s.arr.length:s.k==='train'?s.m.length:s.k==='sort'?s.it.length:s.k==='mines'?1:s.k==='dry'?s.st.length:0;
+function lrnVals(s){if(!s._v){let a=0,m=-1e9;s._v=s.arr.map(x=>{if(s.op==='sum'){a+=x;return a}m=Math.max(m,x);return m})}return s._v}
+function lrnOpts(c){const o=[c];[c+1,c-1,c+2,c+3,c-2].forEach(x=>{if(x>=0&&o.length<3&&!o.includes(x))o.push(x)});return lrnShuf(o.length).map(i=>o[i])}
+  function lrnReward(lid,stars){const u=me();if(!u||u.teacher)return 0;const R=[0,5,10,20],k='lrn_'+lid;u.game=u.game||{};const have=+u.game[k]||0,now=R[stars]||0;LRN.ptsHave=have;if(now<=have)return 0;u.game[k]=now;try{DB.save({['game/'+k]:now})}catch(e){}return now-have}
+function lrnSave(lid,stars,x){const u=me();u.learn=u.learn||{};const o=u.learn[lid]||{},r={s:Math.max(o.s||0,stars),x:Math.max(o.x||0,x),t:Date.now()};u.learn[lid]=r;try{DB.save({['learn/'+lid]:r})}catch(e){}}
+function lrnView(){try{const c=document.querySelector('#lrnroot .lncard');if(!c)return;const t=c.getBoundingClientRect().top;if(t<8||t>innerHeight*.6)window.scrollTo({top:Math.max(0,window.scrollY+t-70),behavior:'auto'})}catch(e){}}
+  function lrnTop(){try{const r=document.getElementById('lrnroot');if(!r)return;const t=r.getBoundingClientRect().top;if(t<0)window.scrollTo({top:Math.max(0,window.scrollY+t-8),behavior:'auto'})}catch(e){}}
+function lrnPaint(){if(window.__lrnDirty&&LRN.v!=='end'){window.__lrnDirty=0;render();return}const r=$('#lrnroot');if(!r){render();return}const y0=window.scrollY;r.innerHTML=lrnHtml();window.scrollTo(0,y0);
+  if(LRN.shk){const c=r.querySelector('.lncard');if(c)c.classList.add('shake');LRN.shk=0}
+  LRN.hl=0;if(LRN.v==='end'&&!LRN.endFx){LRN.endFx=1;lrnEndFx()}}
+
+/* ---------- التحكم ---------- */
+function lrnOpen(uid,lid){lrnCtx();lrnSnd('tap');const l=LRN_U.find(u=>u.id===uid).lessons.find(x=>x.id===lid);
+  LRN={v:'play',u:uid,l:lid,q:l.s.map((_,i)=>i),n0:l.s.length,i:0,h:3,sel:null,chk:null,mem:{},xp:0,rq:{},okN:0,badN:0,st:0,gained:0,combo:0,best:0,hl:0,shk:0,mid:0,endFx:0,rk0:lrnRank(lrnXP()).i};
+  lrnInit();lrnPaint();lrnTop()}
+  function lrnInit(){const s=lrnS();if(!s)return;LRN.chk=null;LRN.dp=0;LRN.sel=s.k==='build'?[]:null;const k=s.k;
+  LRN.mem=k==='match'?{L:lrnShuf(s.p.length),R:lrnShuf(s.p.length),done:[],a:null,b:null,bad:null,miss:0}
+   :k==='play'?{r:0,open:[],mm:0}:k==='trace'?{r:0,mm:0,pick:null}:k==='train'?{r:0,open:[],mm:0,fill:{}}
+   :k==='sort'?{r:0,open:[],mm:0,placed:{}}:k==='mines'?{rev:{}}:{};
+  if(k==='trace')LRN.mem.opts=lrnOpts(lrnVals(s)[0])}
+async function lrnExit(){if(LRN.v==='play'&&!await ask('تخرج من الدرس؟ التقدم في الدرس ده مش هيتحفظ.',{title:'خروج',btn:'اخرج'}))return;LRN.v='map';lrnPaint()}
+function lrnGo(n){LRN.i=n;if(n>=LRN.q.length)return lrnFinish();
+  if(!LRN.mid&&LRN.n0>6&&n>=Math.ceil(LRN.n0/2)){LRN.mid=1;lrnFly('نص الطريق! 💪','cb');lrnSnd('pop')}
+  lrnSnd('tap');lrnInit();lrnPaint();lrnView()}
+/* الحكم المركزي: صوت + XP + كومبو + إفكتات */
+function lrnWrong(idx){LRN.h--;LRN.badN++;LRN.hl=1;if(idx!=null&&!LRN.rq[idx]){LRN.rq[idx]=1;LRN.q.push(idx)}}
+function lrnJudge(ok,o){o=o||{};
+  if(ok){LRN.okN++;LRN.combo++;if(LRN.combo>LRN.best)LRN.best=LRN.combo;
+    let g=o.xp||0;if(g){const bn=Math.min(LRN.combo-1,5)*2;g+=bn;LRN.xp+=g;lrnFly('+'+g+' XP'+(bn?' 🔥':''),'')}
+    lrnSnd(o.snd||'ok',LRN.combo);lrnVib(15);lrnFlash('ok');
+    if([3,5,8,12].includes(LRN.combo)){lrnFly('🔥 كومبو x'+LRN.combo+'!','cb');setTimeout(()=>lrnSnd('combo'),180);try{confetti()}catch(e){}}}
+  else{LRN.combo=0;lrnWrong(o.idx);LRN.shk=1;lrnSnd(o.snd||'bad');setTimeout(()=>lrnSnd('heart'),280);lrnVib([60,40,60]);lrnFlash('bad')}}
+function lrnSel(i){if(LRN.chk)return;LRN.sel=i;lrnSnd('tap');lrnPaint()}
+function lrnTok(j,rm){if(LRN.chk)return;if(rm)LRN.sel.splice(j,1);else if(!LRN.sel.includes(j))LRN.sel.push(j);lrnSnd('tap');lrnPaint()}
+function lrnOk(s){const x=LRN.sel;if(s.k==='build')return x.length===s.a.length&&x.every((j,n)=>s.t[j]===s.a[n]);return x===s.a}
+function lrnCheck(){const s=lrnS();if(LRN.chk||LRN.sel==null||(s.k==='build'&&!LRN.sel.length))return;
+  const ok=lrnOk(s),idx=LRN.q[LRN.i];
+  lrnJudge(ok,{xp:ok&&!LRN.rq[idx]?10:0,idx});
+  LRN.msg=ok?LRN_PRAISE[(LRN.okN+LRN.i)%LRN_PRAISE.length]:LRN_OOPS[(LRN.badN+LRN.i)%LRN_OOPS.length];
+  LRN.chk={ok};lrnPaint()}
+function lrnNext(){const s=lrnS(),c=LRN.chk,R=lrnRnd(s);
+  if(LRN.h<=0){LRN.v='fail';lrnSnd('bad');return lrnPaint()}
+  if(R){const m=LRN.mem;
+    if(!c.ok){LRN.chk=null;m.open=[];m.pick=null;return lrnPaint()}
+    if(s.k!=='mines'&&m.r<R-1){m.r++;m.open=[];m.mm=0;m.pick=null;if(s.k==='trace')m.opts=lrnOpts(lrnVals(s)[m.r]);LRN.chk=null;lrnSnd('tap');return lrnPaint()}}
+  lrnGo(LRN.i+1)}
+function lrnMatch(side,i){const s=lrnS(),m=LRN.mem;if(LRN.chk||m.done.includes(i))return;
+  if(side===0){m.a=i;m.bad=null}else{m.b=i}lrnSnd('tap');
+  if(m.a!=null&&m.b!=null){if(m.a===m.b){m.done.push(m.a);m.a=m.b=null;m.bad=null;lrnJudge(true,{snd:'coin'});
+      if(m.done.length===s.p.length){if(!m.miss){LRN.xp+=10;lrnFly('+10 XP','')}LRN.msg=LRN_PRAISE[LRN.okN%LRN_PRAISE.length];LRN.chk={ok:true}}}
+    else{m.bad=[m.a,m.b];m.a=m.b=null;m.miss++;lrnJudge(false,{});if(LRN.h<=0)LRN.chk={ok:false}}}
+  lrnPaint()}
+/* ألعاب الجولات */
+function lrnRound(ok,extra){const m=LRN.mem;lrnJudge(ok,{xp:ok&&!m.mm?5:0});if(!ok)m.mm=1;
+  LRN.msg=ok?LRN_PRAISE[(LRN.okN+m.r)%LRN_PRAISE.length]:LRN_OOPS[(LRN.badN+m.r)%LRN_OOPS.length];LRN.chk=Object.assign({ok},extra);lrnPaint()}
+function lrnPlay(i){const s=lrnS(),m=LRN.mem;if(LRN.chk)return;m.open=[i];lrnRound(i===s.m[m.r][1],{i})}
+function lrnTr(i){const s=lrnS(),m=LRN.mem;if(LRN.chk)return;m.pick=i;lrnRound(m.opts[i]===lrnVals(s)[m.r],{i})}
+function lrnTrain(i){const s=lrnS(),m=LRN.mem;if(LRN.chk)return;const ms=s.m[m.r],ok=i===ms[1];if(ok)m.fill[i]=ms[0];else m.open=[i];lrnRound(ok,{i})}
+function lrnSort(b){const s=lrnS(),m=LRN.mem;if(LRN.chk)return;const it=s.it[m.r],ok=s.bins[b]===it[1];if(ok){(m.placed[b]=m.placed[b]||[]).push(it[0])}else m.open=[b];lrnRound(ok,{b})}
+function lrnMine(i){const s=lrnS(),m=LRN.mem;if(LRN.chk||m.rev[i])return;const c=s.c[i];
+  if(c[1]){m.rev[i]=1;const done=s.c.every((x,j)=>!x[1]||m.rev[j]);lrnJudge(true,{xp:3});
+    if(done){LRN.msg=LRN_PRAISE[LRN.okN%LRN_PRAISE.length];LRN.chk={ok:true}}}
+  else{m.rev[i]=2;lrnJudge(false,{snd:'boom'});LRN.msg=LRN_OOPS[LRN.badN%LRN_OOPS.length];LRN.chk={ok:false,i}}
+  lrnPaint()}
+function lrnFinish(){const stars=LRN.h>=3?3:LRN.h===2?2:1,perfect=!LRN.badN,x=LRN.xp+20+stars*5+(perfect?15:0),old=(lrnProg()[LRN.l]||{}).x||0,before=lrnRank(lrnXP()).i;
+  LRN.st=stars;LRN.perfect=perfect;LRN.gained=Math.max(0,x-old);lrnSave(LRN.l,stars,x);LRN.pts=lrnReward(LRN.l,stars);if(LRN.pts){window.__lrnDirty=1;toast('🎁 +'+LRN.pts+' نقطة تحفيز')}
+  LRN.rankUp=lrnRank(lrnXP()).i>before;LRN.unitDone=lrnU().lessons.every(l=>lrnProg()[l.id]);LRN.v='end';lrnPaint()}
+function lrnEndFx(){const t=(f,d)=>setTimeout(f,d);
+  t(()=>lrnSnd('win'),120);t(()=>{try{confetti()}catch(e){}},250);
+  for(let i=1;i<=LRN.st;i++)t(()=>lrnSnd('star',i),500+i*380);
+  if(LRN.perfect||LRN.unitDone)t(()=>{try{confetti()}catch(e){}},900);
+  if(LRN.unitDone)t(()=>{try{confetti()}catch(e){}},1500);
+  if(LRN.rankUp)t(()=>lrnSnd('rank'),1300);
+  document.querySelectorAll('#lrnroot [data-n]').forEach(e=>{const to=+e.dataset.n,t0=Date.now();(function f(){const p=Math.min(1,(Date.now()-t0)/900);e.textContent=(e.dataset.p||'')+Math.round(to*p)+(e.dataset.s||'');if(p<1)setTimeout(f,30)})()})}
+function lrnRetry(){lrnOpen(LRN.u,LRN.l)}
+function lrnMap(){lrnSnd('tap');LRN.v=LRN.u?'unit':'map';lrnPaint();lrnTop()}
+function lrnNextLesson(){const ls=lrnU().lessons,n=ls[ls.findIndex(l=>l.id===LRN.l)+1];if(n)lrnOpen(LRN.u,n.id);else lrnHub()}
+
+/* ---------- العرض ---------- */
+function lrnRow(a,ix){return '<div class="lnboxes">'+a.map((x,i)=>'<div class="lnbox st"><span>'+esc(x)+'</span>'+(ix?'<small>'+i+'</small>':'')+'</div>').join('')+'</div>'}
+const lrnMuteBtn=()=>'<button class="ghost sm lnmute" onclick="lrnMute()" title="الصوت">'+(LRN_MUTE?'🔇':'🔊')+'</button>';
+/* ===== قائمة تعلّم الجديدة: قائمة وحدات + شاشة لكل وحدة + قفل بالترتيب ===== */
+function lrnUS(i,P){const un=LRN_U[i],pv=i>0?LRN_U[i-1]:null,dn=un.lessons.filter(l=>P[l.id]).length;return{i:i,un:un,pv:pv,dn:dn,all:dn===un.lessons.length,open:i===0||dn>0||pv.lessons.every(l=>P[l.id])}}
+function lrnHub(){lrnSnd('tap');LRN.v='map';LRN.u=null;lrnPaint();lrnTop()}
+function lrnUnit(id){lrnSnd('tap');LRN.v='unit';LRN.u=id;lrnPaint();lrnTop()}
+function lrnLocked(i){lrnSnd('bad');toast('🔒 خلّص وحدة «'+LRN_U[i-1].t+'» الأول عشان تفتح دي')}
+function lrnCont(){const P=lrnProg();for(let i=0;i<LRN_U.length;i++){const x=lrnUS(i,P);if(x.open&&!x.all){const l=x.un.lessons.find(z=>!P[z.id]);return lrnOpen(x.un.id,l.id)}}}
+function lrnMapHtml(){const P=lrnProg(),xp=lrnXP(),rk=lrnRank(xp),S=LRN_U.map((u,i)=>lrnUS(i,P)),tot=S.reduce((a,x)=>a+x.un.lessons.length,0),dn=S.reduce((a,x)=>a+x.dn,0),pct=tot?Math.round(dn/tot*100):0,cur=S.find(x=>x.open&&!x.all);
+  let h='<div class="lnhero"><div class="lnhead"><div class="lnrke">'+rk.r[1]+'</div><div style="flex:1"><small style="opacity:.85">رتبتك</small><div style="font-size:20px;font-weight:800">'+rk.r[2]+'</div></div><div class="lnxp2">⭐ '+xp+' XP</div>'+lrnMuteBtn()+'</div>'
+  +'<div class="lnpb w"><i style="width:'+rk.pct+'%"></i></div><small style="opacity:.9">'+(rk.n?'باقي '+(rk.n[0]-xp)+' XP على «'+rk.n[2]+'» '+rk.n[1]:'وصلت لأعلى رتبة! 👑')+'</small>'
+  +'<div class="lnsep"></div><div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px"><span>📚 تقدّمك في الكورس</span><span>'+dn+' من '+tot+' درس</span></div><div class="lnpb w"><i style="width:'+pct+'%"></i></div>'
+  +(cur?'<button class="lnbtn go lncta" onclick="lrnCont()">▶ '+(cur.dn?'كمّل':'ابدأ')+': '+cur.un.e+' '+esc(cur.un.t)+'</button>':'<div style="text-align:center;font-weight:800;margin-top:12px">🎉 خلّصت الكورس كله!</div>')+'</div>';
+  h+='<div class="lnsec">🗺️ مسار الكورس</div>'+S.map(x=>{const un=x.un,isCur=!!cur&&cur.i===x.i,st=x.all?'dn':!x.open?'lock':isCur?'cur':'',pc=Math.round(x.dn/un.lessons.length*100),bd=x.all?'✅ خلصت':!x.open?'🔒 مقفولة':isCur?(x.dn?'▶ كمّل':'▶ ابدأ'):'متابعة';
+    return '<div class="lnuc '+st+'" style="--c:'+un.c+'" onclick="'+(x.open?'lrnUnit(\''+un.id+'\')':'lrnLocked('+x.i+')')+'"><div class="lnuic">'+(x.open?un.e:'🔒')+'</div><div style="flex:1;min-width:0"><div class="lnum">الوحدة '+(x.i+1)+'</div><b>'+esc(un.t)+'</b><div class="lnpb"><i style="width:'+pc+'%"></i></div><small class="mute">'+(x.open?x.dn+' من '+un.lessons.length+' دروس':'خلّص «'+esc(x.pv.t)+'» الأول')+'</small></div><span class="lnbadge">'+bd+'</span></div>'}).join('');
+  return h}
+function lrnUnitHtml(){const P=lrnProg(),i=LRN_U.findIndex(u=>u.id===LRN.u);if(i<0){LRN.v='map';return lrnMapHtml()}
+  const x=lrnUS(i,P),un=x.un,off=[0,46,70,46,0,-46,-70,-46],n=un.lessons.length,pc=Math.round(x.dn/n*100),nx=LRN_U[i+1];
+  let h='<div class="lntop2"><button class="ghost sm" onclick="lrnHub()">→ كل الوحدات</button>'+lrnMuteBtn()+'</div>'
+  +'<div class="lnunit" style="--c:'+un.c+'"><div style="font-size:34px">'+un.e+'</div><div style="flex:1"><small style="opacity:.85">الوحدة '+(i+1)+' من '+LRN_U.length+'</small><div style="font-weight:800;font-size:18px">'+esc(un.t)+'</div><div style="font-size:13px;opacity:.9">'+x.dn+' من '+n+' دروس'+(x.all?' · 🏆 خلّصت الوحدة!':'')+'</div><div class="lnpb"><i style="width:'+pc+'%"></i></div></div></div>'
+  +'<div class="lnpath">'+un.lessons.map((l,k)=>{const done=!!P[l.id],open=done||k===0||!!P[un.lessons[k-1].id],cur=open&&!done,st=done?'⭐'.repeat(P[l.id].s||1):'';
+    return '<div class="lnstep" style="transform:translateX('+off[k%off.length]+'px)">'+(cur?'<div class="lnbub">ابدأ من هنا!</div>':'')+'<button class="lnnode '+(done?'dn':cur?'cur':'lock')+'" style="--c:'+un.c+'" '+(open?'onclick="lrnOpen(\''+un.id+'\',\''+l.id+'\')"':'disabled')+'>'+(open?l.e:'🔒')+'</button><div class="lnlbl">'+esc(l.t)+'</div><div class="lnst">'+(st||'<small class="mute">'+esc(l.g||'')+'</small>')+'</div></div>'}).join('')+'</div>';
+  if(x.all)h+='<div class="card" style="text-align:center"><div style="font-size:40px">🏆</div><b>خلّصت وحدة «'+esc(un.t)+'»!</b>'+(nx?'<button class="lnbtn go" style="margin-top:12px" onclick="lrnUnit(\''+nx.id+'\')">الوحدة الجاية: '+nx.e+' '+esc(nx.t)+' ←</button>':'<div class="mute" style="margin-top:6px">دي آخر وحدة في الكورس 🎓</div>')+'</div>';
+  return h}
+function lrnMapOld(){const P=lrnProg(),off=[0,46,70,46,0,-46,-70,-46],xp=lrnXP(),rk=lrnRank(xp);
+  const units=LRN_U.map(un=>{const dn=un.lessons.filter(l=>P[l.id]).length,all=dn===un.lessons.length;
+    return '<div class="lnunit" style="--c:'+un.c+'"><div style="font-size:30px">'+un.e+'</div><div style="flex:1"><b>'+esc(un.t)+'</b><div style="font-size:13px;opacity:.9">'+dn+' من '+un.lessons.length+' دروس'+(all?' · 🏆 خلّصت الوحدة!':'')+'</div></div></div>'
+    +'<div class="lnpath">'+un.lessons.map((l,i)=>{const done=!!P[l.id],open=i===0||!!P[un.lessons[i-1].id],cur=open&&!done,st=done?'⭐'.repeat(P[l.id].s||1):'';
+      return '<div class="lnstep" style="transform:translateX('+off[i%off.length]+'px)">'+(cur?'<div class="lnbub">ابدأ من هنا!</div>':'')
+      +'<button class="lnnode '+(done?'dn':cur?'cur':'lock')+'" style="--c:'+un.c+'" '+(open?'onclick="lrnOpen(\''+un.id+'\',\''+l.id+'\')"':'disabled')+'>'+(open?l.e:'🔒')+'</button><div class="lnlbl">'+esc(l.t)+'</div><div class="lnst">'+(st||'<small class="mute">'+esc(l.g||'')+'</small>')+'</div></div>'}).join('')+'</div>'}).join('');
+  return '<div class="card"><div class="lnhead"><div><h3 style="margin:0">🎮 تعلّم جافا باللعب</h3><div class="mute" style="font-size:13px">من الصفر وبالراحة. اكسب XP وارتقي في الرتب!</div></div>'+lrnMuteBtn()+'</div>'
+   +'<div class="lnrk"><span class="lnrke">'+rk.r[1]+'</span><div style="flex:1"><b>'+rk.r[2]+'</b><div class="lnbar"><i style="width:'+rk.pct+'%"></i></div><small class="mute">'+(rk.n?'باقي '+(rk.n[0]-xp)+' XP على «'+rk.n[2]+'» '+rk.n[1]:'وصلت لأعلى رتبة! 👑')+'</small></div><div class="lnxp">⭐ '+xp+' XP</div></div></div>'+units
+   +(LRN_SOON.length?'<div class="card"><b>الوحدات الجاية</b><div class="mute" style="font-size:13px;margin:4px 0 10px">لسه قدّامنا حاجات كتير... ابدأ بالمصفوفات الأول 😉</div><div class="lnsoon">'+LRN_SOON.map(x=>'<span>'+x[0]+' '+x[1]+' <small>🔒 قريباً</small></span>').join('')+'</div></div>':'')}
+   function lrnDeep(){LRN.dp=!LRN.dp;lrnSnd('tap');lrnPaint()}
+function lrnDeepHtml(s){if(!s.d)return '';const o=LRN.dp;return '<button class="lndeepb'+(o?' on':'')+'" onclick="lrnDeep()">🧠 الفهم العميق '+(o?'▲':'▼')+'</button>'+(o?'<div class="lndeep">'+s.d+'</div>':'')}
+function lrnStepHtml(s){const c=LRN.chk,sel=LRN.sel,m=LRN.mem;
+  const q=t=>'<h3 class="lnq">'+t+'</h3>',cd=s.code?lrnCode(s.code):'',cls=(i,a)=>c?(i===a?' ok':i===sel?' no':''):i===sel?' sel':'';
+  if(s.k==='tell')return '<div class="lncard"><h3 class="lnq">'+s.h+'</h3><p>'+s.b+'</p>'+(s.row?lrnRow(s.row,s.ix):'')+cd+(s.n?'<p class="mute">'+s.n+'</p>':'')+lrnDeepHtml(s)+'</div>';
+  if(s.k==='code')return '<div class="lncard"><h3 class="lnq">'+s.h+'</h3>'+s.l.map((x,i)=>'<div class="lncl"><pre class="lncode" dir="ltr">'+lrnHl(x[0])+'</pre><div class="lnex"><span class="lnnum">'+(i+1)+'</span>'+esc(x[1])+'</div></div>').join('')+lrnDeepHtml(s)+'</div>';
+  if(s.k==='mcq')return '<div class="lncard">'+q(s.q)+cd+s.o.map((o,i)=>'<button class="lnopt'+cls(i,s.a)+'" onclick="lrnSel('+i+')"><span dir="auto">'+esc(o)+'</span></button>').join('')+'</div>';
+  if(s.k==='fill'){const b=sel==null?'<span class="lnblank">&nbsp;&nbsp;&nbsp;&nbsp;</span>':'<span class="lnblank f">'+esc(s.o[sel])+'</span>';
+    return '<div class="lncard">'+q(s.q)+'<pre class="lncode" dir="ltr">'+lrnHl(s.pre)+b+lrnHl(s.post)+'</pre><div class="lnchips">'+s.o.map((o,i)=>'<button class="lnchip'+cls(i,s.a)+'" onclick="lrnSel('+i+')">'+esc(o)+'</button>').join('')+'</div></div>'}
+  if(s.k==='bug')return '<div class="lncard">'+q(s.q)+s.l.map((x,i)=>'<button class="lnln'+cls(i,s.a)+'" dir="ltr" onclick="lrnSel('+i+')"><b>'+(i+1)+'</b><code>'+lrnHl(x)+'</code></button>').join('')+'</div>';
+  if(s.k==='pick')return '<div class="lncard">'+q(s.q)+cd+'<div class="lnboxes">'+s.it.map((x,i)=>'<button class="lnbox'+cls(i,s.a)+'" onclick="lrnSel('+i+')"><span>'+x[0]+'</span>'+(c?'<small>'+i+'</small>':'')+'</button>').join('')+'</div></div>';
+  if(s.k==='build'){const used=new Set(sel);return '<div class="lncard">'+q(s.q)+'<div class="lnans" dir="ltr">'+(sel.length?sel.map((j,n)=>'<button class="lnchip'+(c?(c.ok?' ok':' no'):'')+'" onclick="lrnTok('+n+',1)">'+esc(s.t[j])+'</button>').join(''):'<span class="mute">اضغط على القطع تحت بالترتيب الصح 👇</span>')+'</div><div class="lnchips" dir="ltr">'+s.t.map((t,j)=>'<button class="lnchip'+(used.has(j)?' used':'')+'" onclick="lrnTok('+j+')">'+esc(t)+'</button>').join('')+'</div></div>'}
+  if(s.k==='match'){const L=m.L,R=m.R;return '<div class="lncard">'+q(s.q)+'<div class="lnmt"><div>'+L.map(i=>'<button class="lnopt'+(m.done.includes(i)?' done':m.a===i?' sel':m.bad&&m.bad[0]===i?' no shake':'')+'" dir="ltr" onclick="lrnMatch(0,'+i+')">'+esc(s.p[i][0])+'</button>').join('')+'</div><div>'+R.map(i=>'<button class="lnopt'+(m.done.includes(i)?' done':m.b===i?' sel':m.bad&&m.bad[1]===i?' no shake':'')+'" dir="auto" onclick="lrnMatch(1,'+i+')">'+esc(s.p[i][1])+'</button>').join('')+'</div></div></div>'}
+  if(s.k==='play'){const ms=s.m[m.r],good=c&&c.ok;return '<div class="lncard"><div class="lnmis">🎮 '+(s.tag||'مهمة')+' '+(m.r+1)+' من '+s.m.length+'</div>'+q(ms[0])+lrnCode(s.code)
+    +'<div class="lnboxes">'+s.it.map((x,i)=>{const op=m.open.includes(i);return '<button class="lnbox'+(op?(good?' ok pop':' no shake'):'')+'" onclick="lrnPlay('+i+')"><span>'+(op?(s.hit?(good?s.hit:s.miss):x[0]):(s.cl||'📦'))+'</span><small>'+(ms[2]||op?i:'?')+'</small></button>'}).join('')+'</div>'
+    +(m.open.length?lrnCode(s.say(m.open[0],s.it[m.open[0]],ms[1])):'')+'</div>'}
+  if(s.k==='trace'){const r=m.r,v=lrnVals(s),pre=s.arr.slice(0,r+1);
+    return '<div class="lncard"><div class="lnmis">🕵️ خطوة '+(r+1)+' من '+s.arr.length+'</div>'+q('اتتبّع الحلقة: لما <span dir="ltr">i = '+r+'</span>، قيمة <span dir="ltr">'+s.v+'</span> بقت كام؟')+lrnCode(s.code)
+    +'<div class="lnboxes">'+s.arr.map((x,i)=>'<div class="lnbox st'+(i===r?' cur':i>r?' dim':'')+'"><span>'+x+'</span><small>'+(i===r?'i='+i:i)+'</small></div>').join('')+'</div>'
+    +'<div class="lnchips" style="justify-content:center">'+m.opts.map((o,i)=>'<button class="lnchip'+(c?(o===v[r]?' ok':i===m.pick?' no':''):'')+'" onclick="lrnTr('+i+')">'+o+'</button>').join('')+'</div>'
+    +(c?'<div class="mute" dir="ltr" style="text-align:center">'+(s.op==='sum'?s.v+' = '+pre.join(' + ')+' = '+v[r]:s.v+' = max('+pre.join(', ')+') = '+v[r])+'</div>':'')+'</div>'}
+  if(s.k==='train'){const ms=s.m[m.r];return '<div class="lncard"><div class="lnmis">🎮 راكب '+(m.r+1)+' من '+s.m.length+'</div>'+q(ms[2])+lrnCode(s.code)
+    +'<div class="lnboxes">'+[0,1,2,3,4].map(i=>{const f=m.fill[i],op=m.open.includes(i);return '<button class="lnbox'+(op?' no shake':f?' ok':'')+'" onclick="lrnTrain('+i+')"><span>🚃</span><b class="lnpas">'+(f||'<em>null</em>')+'</b><small>'+(ms[3]||f||op?i:'?')+'</small></button>'}).join('')+'</div>'
+    +(c&&c.ok?lrnCode('train['+ms[1]+'] = "'+ms[4]+'";'):'')+'</div>'}
+  if(s.k==='sort'){const it=s.it[m.r];return '<div class="lncard"><div class="lnmis">🗂️ قطعة '+(m.r+1)+' من '+s.it.length+'</div>'+q(s.q)+'<div class="lnbig" dir="ltr">'+esc(it[0])+'</div><div class="lnchips" dir="ltr" style="justify-content:center">'
+    +s.bins.map((b,i)=>'<button class="lnchip big'+(c?(b===it[1]?' ok':m.open.includes(i)?' no shake':''):'')+'" onclick="lrnSort('+i+')">'+b+(s.nb?'':'[]')+'<small>'+((m.placed[i]||[]).map(esc).join(', ')||'فاضي')+'</small></button>').join('')+'</div>'
+    +(c&&c.ok&&!s.nb?lrnCode(it[1]+'[] arr = {'+it[0]+'};'):'')+'</div>'}
+    if(s.k==='lab')return lrnLabHtml(s);if(s.k==='dry')return lrnDryHtml(s);if(s.k==='mines'){return '<div class="lncard"><div class="lnmis">💣 '+s.c.filter((x,i)=>x[1]&&!m.rev[i]).length+' خانة آمنة لسه متفتحتش</div>'+q(s.q)+lrnCode(s.code)
+    +'<div class="lnmine">'+s.c.map((x,i)=>'<button class="lnopt'+(m.rev[i]===1?' ok done2':m.rev[i]===2?' no shake':'')+'" dir="ltr" onclick="lrnMine('+i+')">'+(m.rev[i]===1?'✅ ':m.rev[i]===2?'💥 ':'❓ ')+esc(x[0])+'</button>').join('')+'</div></div>'}
+  return ''}
+function lrnAns(s){if(s.k==='mcq'||s.k==='fill')return s.o[s.a];if(s.k==='bug')return s.l[s.a].trim();if(s.k==='pick')return s.it[s.a][0]+' (رقم '+s.a+')';if(s.k==='build')return s.a.join(' ');return ''}
+function lrnBar(s){const c=LRN.chk,m=LRN.mem;
+  if(s.k==='tell'||s.k==='code'||s.k==='lab')return '<button class="lnbtn" onclick="lrnGo(LRN.i+1)">فهمت ←</button>';
+  if(!c){if(lrnRnd(s)||s.k==='match')return '';const can=LRN.sel!=null&&!(s.k==='build'&&!LRN.sel.length);return '<button class="lnbtn" '+(can?'':'disabled')+' onclick="lrnCheck()">تأكيد</button>'}
+  let msg,btn='كمّل';
+  if(!c.ok&&LRN.h<=0)msg='<b>💔 القلوب خلصت</b>';
+  else if(s.k==='play'){const x=s.it[c.i];msg=c.ok?'<b>✅ '+LRN.msg+'</b> '+esc(s.ok(c.i,x)):'<b>❌ '+LRN.msg+'</b> '+esc(s.no(c.i,x));if(!c.ok)btn='جرّب تاني'}
+  else if(s.k==='trace'){const v=lrnVals(s)[m.r];msg=c.ok?'<b>✅ '+LRN.msg+'</b>':'<b>❌ '+LRN.msg+'</b> الصح: <span dir="ltr">'+v+'</span>';if(!c.ok)btn='جرّب تاني'}
+  else if(s.k==='train'){const ms=s.m[m.r];msg=c.ok?'<b>✅ '+LRN.msg+'</b> train['+ms[1]+'] = "'+esc(ms[4])+'"':'<b>❌ '+LRN.msg+'</b> العربية دي مش المطلوبة. عدّ من صفر!';if(!c.ok)btn='جرّب تاني'}
+  else if(s.k==='sort'){const it=s.it[m.r];msg=c.ok?'<b>✅ '+LRN.msg+'</b> <span dir="ltr">'+esc(it[0])+'</span> نوعه <span dir="ltr">'+it[1]+'</span>':'<b>❌ '+LRN.msg+'</b> <span dir="ltr">'+esc(it[0])+'</span> نوعه <span dir="ltr">'+it[1]+'</span>';if(!c.ok)btn='جرّب تاني'}
+  else if(s.k==='mines'){msg=c.ok?'<b>✅ '+LRN.msg+'</b> فتحت كل الخانات الآمنة من غير ما تتفجّر أكتر 🎉':'<b>'+esc(s.c[c.i][2])+'</b>';if(!c.ok)btn='كمّل اللعب'}
+  else if(s.k==='dry'){const r=s.st[m.r];msg=c.ok?'<b>✅ '+LRN.msg+'</b> '+(r[5]||''):'<b>❌ '+LRN.msg+'</b> '+(r[6]||'بُص على السطر الملوّن وفكّر تاني.');if(!c.ok)btn='جرّب تاني'}
+  else if(s.k==='match')msg='<b>✅ '+LRN.msg+'</b>';
+  else if(c.ok)msg='<b>✅ '+LRN.msg+'</b>'+(s.w?'<div>'+s.w+'</div>':'');
+  else msg='<b>❌ '+LRN.msg+'</b> الإجابة الصح: <span dir="auto">'+esc(lrnAns(s))+'</span>'+(s.w?'<div>'+s.w+'</div>':'')+'<div class="mute">هترجعلك تاني في آخر الدرس 😉</div>';
+  return '<div class="lnfb '+(c.ok?'ok':'bad')+'">'+msg+'</div><button class="lnbtn '+(c.ok?'':'bad')+'" onclick="lrnNext()">'+btn+'</button>'}
+const lrnHearts=()=>[0,1,2].map(i=>i<LRN.h?'<span>❤️</span>':'<span class="lost'+(LRN.hl&&i===LRN.h?' brk':'')+'">🖤</span>').join('');
+function lrnHtml(){if(LRN.v==='unit')return lrnUnitHtml();if(LRN.v==='map')return lrnMapHtml();
+  const un=lrnU(),l=lrnL();
+  if(LRN.v==='fail')return '<div class="card lnend"><div style="font-size:64px">💔</div><h2>القلوب خلصت!</h2><p class="mute">مفيش مشكلة، الغلط جزء من التعلّم. اقرا الشرح كويس وحاول تاني.</p><div class="row" style="justify-content:center"><button onclick="lrnRetry()">🔁 حاول تاني</button><button class="ghost" onclick="lrnMap()">رجوع للخريطة</button></div></div>';
+  if(LRN.v==='end'){const nx=un.lessons[un.lessons.findIndex(x=>x.id===LRN.l)+1],tot=LRN.okN+LRN.badN,acc=tot?Math.round(LRN.okN/tot*100):100,rk=lrnRank(lrnXP());
+    return '<div class="card lnend"><div class="lnbounce" style="font-size:64px">'+l.e+'</div><h2>خلّصت «'+esc(l.t)+'»!</h2>'
+    +(LRN.unitDone?'<div class="lnbanner gold">🏆 خلّصت وحدة «'+esc(un.t)+'» بالكامل! إنت أسطورة 🔥</div>':'')
+    +(LRN.perfect?'<div class="lnbanner">💯 من غير ولا غلطة! +15 XP بونص</div>':'')
+    +(LRN.rankUp?'<div class="lnbanner gold">⬆️ ترقية! بقيت «'+rk.r[2]+'» '+rk.r[1]+'</div>':'')
+    +'<div class="lnstars">'+[1,2,3].map(i=>'<span class="'+(i<=LRN.st?'on':'')+'" style="animation-delay:'+(.35+i*.38)+'s">⭐</span>').join('')+'</div>'
+    +'<div class="lnsum"><div><b data-p="+" data-n="'+LRN.gained+'">+0</b><span>XP'+(LRN.gained?'':' (مراجعة)')+'</span></div><div><b data-s="%" data-n="'+acc+'">0%</b><span>دقة</span></div><div><b>🔥 '+LRN.best+'</b><span>أفضل كومبو</span></div><div><b>'+LRN.h+'/3</b><span>قلوب</span></div></div>'+(LRN.pts?'<div class="lnrew">🎁 +'+LRN.pts+' نقطة تحفيز</div>':LRN.ptsHave?'<div class="mute" style="text-align:center;margin-top:8px">خدت '+LRN.ptsHave+' نقطة تحفيز من الدرس ده قبل كده. هتاخد الفرق لو جبت نجوم أكتر 😉</div>':'')
+    +(nx?'<div class="lnteaser"><small>الدرس الجاي</small><b>'+nx.e+' '+esc(nx.t)+'</b><span>🎮 فيه لعبة: '+esc(nx.g||'')+'</span></div>':'')
+    +'<div class="row" style="justify-content:center">'+(nx?'<button class="lnbtn go" style="max-width:320px" onclick="lrnNextLesson()">يلا الدرس الجاي ←</button>':'<button class="lnbtn" style="max-width:320px" onclick="lrnMap()">🏆 رجوع للخريطة</button>')+'<button class="ghost" onclick="lrnRetry()">🔁 أعيد الدرس</button><button class="ghost" onclick="lrnMap()">الخريطة</button></div></div>'}
+  const s=lrnS(),pct=Math.round(LRN.i/LRN.q.length*100);
+  return '<div class="lntop"><button class="ghost sm" onclick="lrnExit()">✕</button><div class="lnbar"><i style="width:'+pct+'%"></i></div>'+(LRN.combo>=2?'<span class="lncombo">🔥 x'+LRN.combo+'</span>':'')+'<div class="lnhrt">'+lrnHearts()+'</div>'+lrnMuteBtn()+'</div>'
+   +lrnStepHtml(s)+'<div class="lnbot">'+lrnBar(s)+'</div>'}
+function learnView(){lrnCss();return '<div class="ln" id="lrnroot">'+lrnHtml()+'</div>'}
+function lrnCss(){if(document.getElementById('lrnCss'))return;const st=document.createElement('style');st.id='lrnCss';st.textContent=`
+.ln{max-width:640px;margin:0 auto}.ln *{box-sizing:border-box}
+.lnhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.lnxp{margin-inline-start:auto;font-weight:800;background:var(--okbg);color:var(--ok);padding:5px 14px;border-radius:999px}
+.lnunit{display:flex;align-items:center;gap:12px;border-radius:14px;padding:14px 16px;color:#fff;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 65%,#000));margin:12px 0}
+.lnpath{display:flex;flex-direction:column;align-items:center;gap:14px;padding:6px 0 22px}.lnstep{display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;max-width:150px;text-align:center}
+.lnnode{width:78px;height:78px;border-radius:50%;border:0;font-size:32px;cursor:pointer;background:var(--c);color:#fff;box-shadow:0 6px 0 color-mix(in srgb,var(--c) 55%,#000);transition:transform .12s,box-shadow .12s}
+.lnnode:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 color-mix(in srgb,var(--c) 55%,#000)}
+.lnnode.dn{background:var(--ok);box-shadow:0 6px 0 #14694a}.lnnode.lock{background:var(--line);color:var(--mute);box-shadow:0 6px 0 #0002;cursor:not-allowed}.lnnode.cur{animation:lnpulse 1.8s infinite}
+.lnlbl{font-size:13px;font-weight:700}.lnst{font-size:12px;min-height:16px}.lnbub{position:absolute;top:-30px;background:var(--card);border:2px solid var(--c);color:var(--ink);font-size:12px;font-weight:800;border-radius:10px;padding:2px 10px;white-space:nowrap;animation:lnfloat 1.4s ease-in-out infinite}
+.lnhero{border-radius:18px;padding:16px;color:#fff;background:linear-gradient(135deg,#5b21b6,#2563eb 60%,#0ea5e9);box-shadow:0 8px 24px #2563eb33;margin-bottom:6px}.lnhero .lnxp2{font-weight:800;background:#ffffff26;padding:5px 14px;border-radius:999px}.lnhero .ghost{background:#ffffff26;color:#fff;border-color:transparent}.lnsep{height:1px;background:#ffffff40;margin:14px 0 10px}.ln .lnhero button.lncta{margin-top:14px;background:#fff;color:#1d4ed8;box-shadow:0 5px 0 #c7d2fe}
+.lnpb{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 3px}.lnpb i{display:block;height:100%;background:var(--c,var(--ok));border-radius:99px;transition:width .4s}.lnpb.w{background:#ffffff3a;height:10px}.lnpb.w i{background:#fff}.lnunit .lnpb{background:#ffffff40}.lnunit .lnpb i{background:#fff}
+.lnsec{font-weight:800;margin:18px 4px 6px;font-size:15px;color:var(--mute)}.lntop2{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.lnuc{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line);margin:10px 0;cursor:pointer;position:relative;overflow:hidden;transition:transform .12s,box-shadow .12s}.lnuc:before{content:'';position:absolute;top:0;bottom:0;inset-inline-start:0;width:6px;background:var(--c)}.lnuc:active{transform:scale(.98)}
+.lnuic{width:62px;height:62px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:30px;flex:none;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 60%,#000));box-shadow:0 5px 0 color-mix(in srgb,var(--c) 50%,#000)}
+.lnum{font-size:11px;font-weight:800;color:var(--c)}.lnbadge{font-size:12px;font-weight:800;padding:4px 10px;border-radius:99px;white-space:nowrap;background:var(--bg);color:var(--mute)}
+.lnuc.cur{border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 25%,transparent)}.lnuc.cur .lnbadge{background:var(--c);color:#fff}
+.lnuc.dn .lnuic{background:var(--ok);box-shadow:0 5px 0 #14694a}.lnuc.dn .lnbadge{background:var(--okbg);color:var(--ok)}
+.lnuc.lock{opacity:.6;cursor:not-allowed}.lnuc.lock .lnuic{background:var(--line);color:var(--mute);box-shadow:0 5px 0 #0002}.lnuc.lock:before{background:var(--line)}
+.lnctls{display:grid;gap:10px;margin:10px 0}.lnctl{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px}.lnctl>span{min-width:78px;color:var(--mute)}.lnctl input[type=range]{flex:1;accent-color:var(--java)}.lnctl input[type=text],.lnctl select{flex:1;min-width:0;padding:9px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--text);font:inherit;direction:ltr}.lnlv{min-width:34px;text-align:center;background:var(--bg);border-radius:8px;padding:3px 6px}
+.lnout{margin-top:10px;padding:10px 14px;border-radius:12px;background:#0b1220;color:#9ef0b0;font-family:monospace;font-size:15px;line-height:1.7;white-space:pre-wrap}.lnout small{display:block;color:#7c8aa5;font-size:11px;margin-bottom:2px;font-family:inherit}.lnnote{margin-top:8px;font-size:13px;color:var(--mute)}
+.lnlines{padding:6px 0;overflow-x:auto}.lndl{display:flex;gap:10px;padding:3px 12px;border-inline-start:4px solid transparent;white-space:pre}.lndl b{color:#64748b;min-width:18px;font-weight:600}.lndl code{font-family:monospace}.lndl.on{background:#fbbf2426;border-inline-start-color:#fbbf24}
+.lnvars{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}.lnvar{padding:5px 12px;border-radius:10px;background:var(--bg);border:2px solid var(--line);font-family:monospace;font-size:14px}.lnvar.chg{border-color:var(--ok);background:var(--okbg);animation:lnpop .3s}
+.lnrew{margin:12px auto 0;padding:8px 18px;border-radius:999px;background:linear-gradient(135deg,#f59e0b,#f97316);color:#fff;font-weight:800;width:max-content;max-width:100%;box-shadow:0 4px 0 #c2410c}
+.lnsoon{display:flex;flex-wrap:wrap;gap:8px}.lnsoon span{background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:6px 12px;font-size:14px;color:var(--mute)}.lnsoon small{font-size:11px}
+.lntop{display:flex;align-items:center;gap:12px;margin-bottom:14px}.lnbar{flex:1;height:14px;background:var(--line);border-radius:99px;overflow:hidden}.lnbar i{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .35s}.lnhrt{font-size:15px;white-space:nowrap}
+.lncard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;animation:lnpop .25s}.lnq{margin:0 0 10px;font-size:19px;line-height:1.6}.lncard ul{padding-inline-start:20px;line-height:2}
+.lncode{direction:ltr;text-align:left;background:var(--code);color:var(--codeink);padding:12px 14px;border-radius:10px;font-family:'Fira Code',monospace;font-size:14px;white-space:pre-wrap;margin:10px 0;line-height:1.7}.lncode i{font-style:normal}
+.hk{color:#ff9d57}.hs{color:#7ee0a3}.hc{color:#8aa0b8}.hn{color:#6ab7ff}
+.lnboxes{display:flex;gap:8px;justify-content:center;direction:ltr;flex-wrap:wrap;margin:12px 0}
+.ln button.lnbox,.lnbox.st{width:66px;min-height:86px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);box-shadow:none;font-size:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 4px}.lnbox.st{font-size:18px;font-weight:700}
+.lnbox small{font-size:13px;color:var(--mute);font-weight:800}.ln button.lnbox.sel{border-color:var(--java);background:color-mix(in srgb,var(--java) 14%,var(--card))}.ln button.lnbox.ok{border-color:var(--ok);background:var(--okbg)}.ln button.lnbox.no{border-color:var(--bad);background:var(--badbg)}
+.ln button.lnopt{display:block;width:100%;text-align:start;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);box-shadow:none;margin:8px 0;font-size:16px;font-weight:600;cursor:pointer}
+.ln button.lnopt.sel,.ln button.lnchip.sel,.ln button.lnln.sel{border-color:var(--java);background:color-mix(in srgb,var(--java) 14%,var(--card))}
+.ln button.lnopt.ok,.ln button.lnchip.ok,.ln button.lnln.ok{border-color:var(--ok);background:var(--okbg)}.ln button.lnopt.no,.ln button.lnchip.no,.ln button.lnln.no{border-color:var(--bad);background:var(--badbg)}.ln button.lnopt.done{opacity:.35;pointer-events:none;border-color:var(--ok)}
+.lnmt{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lnchips,.lnans{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.lnans{min-height:52px;border-bottom:2px dashed var(--line);padding-bottom:8px;align-items:center}
+.ln button.lnchip{padding:8px 14px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);box-shadow:none;font-family:'Fira Code',monospace;font-size:14px;cursor:pointer}.ln button.lnchip.used{opacity:.3;pointer-events:none}
+.lnblank{display:inline-block;min-width:46px;border-bottom:3px solid var(--java);text-align:center;color:var(--java)}.lnblank.f{color:#7ee0a3}
+.ln button.lnln{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--code);color:var(--codeink);box-shadow:none;margin:6px 0;cursor:pointer}.lnln b{opacity:.5;font-size:12px;min-width:16px}.lnln code{font-family:'Fira Code',monospace;font-size:14px;white-space:pre}.lnln i{font-style:normal}
+.lncl{margin:8px 0}.lncl .lncode{margin:0 0 4px}.lnex{background:var(--bg);border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.7}.lnnum{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--java);color:#fff;font-size:12px;font-weight:800;margin-inline-end:8px}
+.lnmis{font-size:12px;font-weight:800;color:var(--java);margin-bottom:4px}
+.ln button.lndeepb{display:block;margin:14px 0 0;padding:8px 16px;border:2px dashed var(--java);border-radius:12px;background:transparent;color:var(--java);box-shadow:none;font-size:14px;font-weight:800;cursor:pointer}.ln button.lndeepb.on{background:color-mix(in srgb,var(--java) 12%,var(--card));border-style:solid}
+.lndeep{margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line);line-height:1.9;font-size:15px;animation:lnpop .25s}
+.lnbot{position:sticky;bottom:0;padding:12px 0 6px;margin-top:14px;background:linear-gradient(transparent,var(--bg) 28%)}
+.ln button.lnbtn{display:block;width:100%;padding:14px;font-size:17px;font-weight:800;border-radius:14px;background:var(--ok);color:#fff;border:0;box-shadow:0 5px 0 #14694a;cursor:pointer}.ln button.lnbtn:disabled{background:var(--line);color:var(--mute);box-shadow:none;cursor:not-allowed}.ln button.lnbtn.bad{background:var(--bad);box-shadow:0 5px 0 #8f2a33}
+.lnfb{border-radius:14px;padding:12px 14px;margin-bottom:10px;line-height:1.8;animation:lnpop .2s}.lnfb.ok{background:var(--okbg);color:#14694a}.lnfb.bad{background:var(--badbg);color:#a12a35}
+.lnend{text-align:center;animation:lnpop .3s}.lnstars{font-size:44px;margin:6px 0}.lnstars span{display:inline-block;filter:grayscale(1);opacity:.35}.lnstars span.on{filter:none;opacity:1;animation:lnstar .5s both}
+.lnsum{display:flex;gap:10px;justify-content:center;margin:14px 0}.lnsum div{background:var(--bg);border-radius:12px;padding:10px 18px}.lnsum b{display:block;font-size:20px}.lnsum span{font-size:12px;color:var(--mute)}
+.shake{animation:lnshake .3s}
+@keyframes lnpop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}@keyframes lnshake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes lnpulse{0%,100%{box-shadow:0 6px 0 color-mix(in srgb,var(--c) 55%,#000),0 0 0 0 color-mix(in srgb,var(--c) 50%,transparent)}50%{box-shadow:0 6px 0 color-mix(in srgb,var(--c) 55%,#000),0 0 0 12px transparent}}
+@keyframes lnfloat{50%{transform:translateY(-4px)}}@keyframes lnstar{from{transform:scale(0) rotate(-40deg)}to{transform:none}}
+
+.lnrk{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px 12px;background:var(--bg);border-radius:12px}.lnrke{font-size:34px}.lnrk .lnbar{margin:6px 0 2px;height:10px}.lnmute{margin-inline-start:auto}
+.lncombo{font-weight:900;color:#ff9d57;background:color-mix(in srgb,#ff9d57 16%,var(--card));border-radius:999px;padding:3px 10px;font-size:14px;white-space:nowrap;animation:lnbeat .5s}
+.lnhrt span{display:inline-block}.lnhrt .brk{animation:lnbreak .6s}
+.lnbar i{background:linear-gradient(90deg,var(--ok),#6ee7b7,var(--ok));background-size:200% 100%;animation:lnshim 2s linear infinite}
+.lnfly{position:fixed;top:96px;left:50%;z-index:99999;pointer-events:none;font-size:28px;font-weight:900;color:var(--ok);text-shadow:0 2px 10px #0006;animation:lnfly 1.1s ease-out forwards;white-space:nowrap}.lnfly.cb{top:150px;color:#ff9d57;font-size:32px}
+.lnflash{position:fixed;inset:0;z-index:99998;pointer-events:none;animation:lnfl .45s ease-out forwards}.lnflash.ok{background:#1f9d6b}.lnflash.bad{background:#d64550}
+.lnbox.pop{animation:lnbounce .5s}.ln .lnbox.cur{border-color:var(--java);transform:translateY(-6px)}.lnbox.dim{opacity:.4}
+.lnpas{font-size:22px;min-height:26px}.lnpas em{font-size:11px;color:var(--mute);font-style:normal}
+.lnbig{font-family:'Fira Code',monospace;font-size:34px;font-weight:800;text-align:center;margin:12px 0;color:var(--java)}
+.ln button.lnchip.big{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:96px;padding:10px 14px;font-size:16px}.lnchip.big small{font-size:11px;color:var(--mute);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lnmine{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ln button.lnopt.done2{pointer-events:none}
+.lnbanner{margin:10px auto;max-width:420px;border-radius:12px;padding:8px 14px;font-weight:800;background:var(--okbg);color:var(--ok);animation:lnpop .4s .2s both}.lnbanner.gold{background:linear-gradient(135deg,#ffd479,#f59a23);color:#5a3200}
+.lnteaser{display:flex;flex-direction:column;gap:2px;align-items:center;margin:12px auto;max-width:360px;padding:10px 14px;border:2px dashed var(--java);border-radius:14px}.lnteaser small{color:var(--mute)}.lnteaser span{font-size:13px;color:var(--java);font-weight:700}
+.ln button.lnbtn.go{animation:lnbeat 1.1s infinite}.lnbounce{animation:lnbounce .8s}
+@keyframes lnfly{0%{transform:translate(-50%,10px) scale(.7);opacity:0}15%{opacity:1;transform:translate(-50%,0) scale(1.15)}100%{transform:translate(-50%,-70px) scale(1);opacity:0}}
+@keyframes lnfl{from{opacity:.22}to{opacity:0}}@keyframes lnshim{to{background-position:-200% 0}}
+@keyframes lnbeat{50%{transform:scale(1.06)}}@keyframes lnbounce{0%{transform:scale(.6)}50%{transform:scale(1.2)}100%{transform:scale(1)}}@keyframes lnbreak{30%{transform:scale(1.5) rotate(-15deg)}60%{transform:scale(.7) rotate(12deg)}}
+@media (prefers-reduced-motion:reduce){.ln *{animation:none!important}}
+@media(max-width:480px){.lnmt{grid-template-columns:1fr}.ln button.lnbox{width:56px}}`;document.head.appendChild(st)}
+/* ===== 🎮 آخر الوحدة ===== */
     DB.init().then(()=>{restore();render();DB.listen()});
 </script>
 </body>
