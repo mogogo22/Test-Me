@@ -672,7 +672,7 @@ function pts(u,section){let t=0;const inSec=id=>!section||(sessOf(id)||{}).secti
   for(const q of D.questions){const a=u.answers[q.id];if(a&&a.ok&&inSec(q.sid))t+=(+q.pt||POINTS_Q)}
   for(const c of D.challenges){if(u.done[c.id]&&u.sub&&u.sub[c.id]&&u.sub[c.id].st==='ok'&&inSec(c.sid))t+=(u.cp&&u.cp[c.id]!=null?+u.cp[c.id]:POINTS_C)}
   for(const [id,v] of Object.entries(u.bonus||{})){if(sessOf(id)&&inSec(id))t+=(+v||0)}
-  for(const v of Object.values(u.game||{}))t+=(+v||0);return Math.max(0,t)}
+  for(const [k,v] of Object.entries(u.game||{})){if(k.indexOf('lrn_')!==0)t+=(+v||0)}for(const [id,v] of Object.entries(u.learn||{}))t+=([0,5,10,20][+v.s]||0);return Math.max(0,t)}
   const sections=()=>[...new Set(D.sessions.map(s=>s.section))];
 /* ===== التبرع بالنقط ===== */
 const DON={to:null,busy:false};
@@ -991,7 +991,7 @@ function render(){cmSave();setTimeout(bcSync,0);
   if(gateUser&&!ADMGATE){a.innerHTML=admGateView();setTimeout(()=>{const g=$('#gpw');if(g)g.focus()},50);return}
   const tch=!!me().teacher;if(tch!==/^t-/.test(S.tab))S.tab=tch?'t-q':'quiz';if(S.tab==='m-q'&&!isMod())S.tab='quiz';if((S.tab==='a-s'||S.tab==='a-c')&&!isAdm())S.tab='quiz';if(S.tab==='a-q'&&!isAdm()&&!isQA())S.tab='quiz';if(S.tab==='a-k'&&!hasP('s'))S.tab='quiz';if(S.tab==='a-x'&&!hasP('c'))S.tab='quiz';if(S.tab==='a-p'&&!isSup())S.tab='quiz';if(S.tab==='a-r'&&!hasP('r'))S.tab='quiz';
   const xl=tch?null:exLock();a.innerHTML=xl?exStudent(xl):(tch?teacherView():studentView());
-  if(xl)exWire(xl);else if(S.tab==='lab'||S.tab==='t-c'||S.tab==='t-s'||S.tab==='pg'||S.tab==='t-pg'||S.tab==='a-k'||S.tab==='a-x')wireLab();
+  if(xl)exWire(xl);else if(S.tab==='lab'||S.tab==='t-c'||S.tab==='t-s'||S.tab==='pg'||S.tab==='t-pg'||S.tab==='a-k'||S.tab==='a-x'||S.tab==='t-v'||S.tab==='a-r'){wireLab();rvWire()}
   if(!xl&&(S.tab==='pg'||S.tab==='t-pg'))pgWire();
   if(!xl&&(S.tab==='t-s'||S.tab==='a-k'))snWire();
   chInit();if(!xl&&(S.tab==='chat'||S.tab==='t-g'))chWire();
@@ -1398,7 +1398,7 @@ function labView(){
       :pend?'<div class="why">⏳ اتبعت للمدرس. اشرب مايه لحد ما يراجعه 😄.</div>'
       :s&&s.st==='ret'?'<div class="why bad">↩️ المدرس رجّع التمرين ده، كوده القديم قدامك. راجعه وابعته تاني.</div>'
       :s&&s.st==='bad'?`<div class="why bad">✘ المدرس رفض الحل المرة دي ومفيش نقاط، بس ولا يهمك.<br>السبب: ${ltr(s.note||'-')}<br>عدّل الكود وابعته تاني.</div>`:'';
-      return foldCard('c:'+c.id,ltr(c.title),c.task,(done?'<span class="tag" style="color:var(--ok)">تم +'+((me().cp||{})[c.id]??POINTS_C)+'</span>':pend?'<span class="tag">⏳ مستني المراجعة</span>':s&&s.st==='bad'?'<span class="tag" style="color:var(--bad)">✘ مرفوض</span>':''),'',`<p>${ltr(c.task)}</p>${st}
+      return foldCard('c:'+c.id,ltr(c.title),c.task,(done?'<span class="tag" style="color:var(--ok)">تم +'+((me().cp||{})[c.id]??POINTS_C)+'</span>':pend?'<span class="tag">⏳ مستني المراجعة</span>':s&&s.st==='bad'?'<span class="tag" style="color:var(--bad)">✘ مرفوض</span>':''),'',`<p>${ltr(c.task)}</p>${st}${done&&s&&s.fix?fixView(s):''}
       ${labEd(c,k,s,lock)}
     <div class="row"><button class="ghost" onclick="runIt('${c.id}')">تشغيل وتجربة</button><button class="ghost" onclick="dbgLab('${c.id}')">🐞 Debug</button>${lock?'':`<button onclick="sendC('${c.id}')">إرسال للمدرس</button>`}${pend?`<button class="ghost" onclick="unsend('${c.id}')">سحب الإرسال عشان أعدّل</button>`:''}</div>
     <p class="mute">التشغيل للتجربة بس ومش بيتحسب. لما تتأكد من حلك ابعته للمدرس.</p><div id="out-${c.id}" data-ok="${k}">${OUT[k]||''}</div>`)}).join('')}
@@ -1439,7 +1439,7 @@ function jmem(C,cn,UF,st){const r=[];for(let k=cn,g=0;k&&C[k]&&g<20;k=C[k].sup,g
 function jenm(C,ix,UF){const r=[];for(let k=jenc(C,ix),g=0;k&&C[k]&&g<20;k=C[k].sup,g++){C[k].ms.forEach(n=>r.push(n+'()'));C[k].fs.forEach(n=>{r.push(n);UF.add(n)})}return r}
 function jhint(cm){const cur=cm.getCursor(),line=cm.getLine(cur.line).slice(0,cur.ch),code=cm.getValue(),vars={};
   const IM=/^\s*import\s+([\w.]*)$/.exec(line);
-  if(IM){const t=IM[1],dt=t.lastIndexOf('.'),path=dt<0?'':t.slice(0,dt),pre=t.slice(dt+1),IT={'':['java','javax'],'java':['util'],'javax':['swing'],'java.util':['ArrayList','Arrays','Collections','List','Random','Scanner','*'],'javax.swing':['JOptionPane','*']};
+  if(IM){const t=IM[1],dt=t.lastIndexOf('.'),path=dt<0?'':t.slice(0,dt),pre=t.slice(dt+1),IT={'':['java','javax'],'java':['util'],'javax':['swing'],'java.util':['ArrayList','Arrays','Collections','Iterator','List','Random','Scanner','*'],'javax.swing':['JOptionPane','*']};
     const from=CodeMirror.Pos(cur.line,cur.ch-pre.length);
     const list=(IT[path]||[]).filter(x=>x.toLowerCase().startsWith(pre.toLowerCase())&&x!==pre).map(x=>{const pk=/^[a-z]/.test(x);return{text:pk?x+'.':x+';',displayText:x,from,to:cur,hint:(cm,d,c)=>{cm.replaceRange(c.text,c.from,c.to);if(pk)setTimeout(()=>cm.showHint({hint:jhint,completeSingle:false}),0)}}});
     return list.length?{list,from,to:cur}:null}
@@ -1582,7 +1582,7 @@ function jall(cm){const t=cm.getTextArea&&cm.getTextArea(),s=cm.getValue();if(t&
 function jLint(cm){if(!cm.getWrapperElement().isConnected)return;try{const a=jall(cm);runJava(a.c,'',{lint:1});jClear(cm)}catch(e){if(e instanceof JErr){const a=jall(cm);if(a.p&&e.message==='مفيش دالة main'){jClear(cm);return}if(a.p&&e.from!==undefined){if(e.from<a.o||e.from>=a.o+a.n){jClear(cm);return}e.from-=a.o;e.to-=a.o}jMark(cm,e,0)}else jClear(cm)}}
 function jRun(k,e){try{const t=String(k).startsWith('pg|')?$('#pg-ed'):String(k).startsWith('rv|')?null:$('#ed-'+String(k).slice(S.user.length+1));if(t&&t.cm&&e instanceof JErr){const tk=$('#'+t.id+'-k'),xe=[...document.querySelectorAll('textarea[data-xof="'+t.id.slice(3)+'"]')];if((tk&&tk.cm||xe.length)&&e.from!==undefined){const B=lbuild(t.id.slice(3)),L=[];if(tk&&tk.cm&&B.ko!==undefined)L.push([B.ko,tk]);(B.x||[]).forEach(q=>{const z=xe.find(y=>y.dataset.xn===q.n);if(z)L.push([q.o,z])});const hit=L.filter(z=>e.from>=z[0]).sort((a,b)=>b[0]-a[0])[0];if(hit&&hit[1].cm){jMark(hit[1].cm,{message:e.message,imp:e.imp,line:e.line,from:e.from-hit[0],to:e.to-hit[0]},1);return}e={message:e.message,imp:e.imp,line:e.line,from:Math.max(0,e.from-B.o),to:Math.max(0,e.to-B.o)}}jMark(t.cm,e,1)}}catch(x){}}
 function runJava(src,inp,opt){opt=opt||{};const ps=opt.ps={};try{return runJava0(src,inp,opt)}catch(e){if(e instanceof JErr&&e.line===undefined){let a=ps.at;const s=ps.f&&ps.f();if(!a&&s&&s.TP.length){const i=Math.max(0,Math.min(s.run?s.cur:s.p-1,s.TP.length-1));a=[s.TP[i],s.TE[i]]}if(a){e.from=a[0];e.to=a[1];e.line=src.slice(0,a[0]).split('\n').length-1}}throw e}}
-function runJava0(src,inp,opt){opt=opt||{};const L=!!opt.live,IMP=new Set(),PK={Scanner:'java.util',JOptionPane:'javax.swing',ArrayList:'java.util',List:'java.util',Random:'java.util',Arrays:'java.util',Collections:'java.util'},dl=opt.dlg||[];let di=0,echoed=0;
+function runJava0(src,inp,opt){opt=opt||{};const L=!!opt.live,IMP=new Set(),PK={Scanner:'java.util',JOptionPane:'javax.swing',ArrayList:'java.util',List:'java.util',Random:'java.util',Arrays:'java.util',Collections:'java.util',Iterator:'java.util'},dl=opt.dlg||[];let di=0,echoed=0;
   const rnd=(()=>{let a=(opt.seed||123456789)>>>0;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}})();
   const T=[],TP=[],TE=[],R=/\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/|("(?:[^"\\\n]|\\.)*")|('(?:[^'\\\n]|\\.)')|(\d+\.\d*(?:[eE][+-]?\d+)?[fFdD]?|\d+[LlfFdD]?)|([A-Za-z_$][\w$]*)|(\+\+|--|\+=|-=|\*=|\/=|%=|->|&&|\|\||==|!=|<=|>=|[{}()\[\];,.<>=+\-*\/%!?:])/y;
   const un=s=>s.replace(/\\(.)/g,(_,c)=>({n:'\n',t:'\t','0':'\0'}[c]||c));
@@ -1606,7 +1606,7 @@ function runJava0(src,inp,opt){opt=opt||{};const L=!!opt.live,IMP=new Set(),PK={
   const tick=()=>{if(++steps>2e6)throw new JErr('الكود بيلف بلا نهاية (أو طويل جدًا)')};
   const need=c=>{const pk=PK[c];if(IMP.has(pk+'.'+c)||IMP.has(pk+'.*'))return;const er=new JErr('الكلاس '+c+' مش معروف (cannot find symbol). لازم تكتب في أول الكود: import '+pk+'.'+c+';');er.imp=pk+'.'+c;for(let q=p;q>=Math.max(0,p-3);q--)if(T[q]&&T[q][1]===c){opt.ps.at=[TP[q],TE[q]];break}throw er};
   const gen=()=>{if(!is('<'))return;let d=0;do{if(is('<'))d++;else if(is('>'))d--;p++}while(d>0&&T[p])};
-  const isType=()=>{const t=T[p];if(!(t&&t[0]==='i'))return false;if(CL[t[1]])return true;if(['ArrayList','List','Random'].includes(t[1])){need(t[1]);return true}if(t[1]==='StringBuilder')return true;if(t[1]==='Scanner'){need('Scanner');return true}return TY.includes(t[1])||t[1]==='var'||WR.includes(t[1])};
+  const isType=()=>{const t=T[p];if(!(t&&t[0]==='i'))return false;if(CL[t[1]])return true;if(['ArrayList','List','Random','Iterator'].includes(t[1])){need(t[1]);return true}if(t[1]==='StringBuilder')return true;if(t[1]==='Scanner'){need('Scanner');return true}return TY.includes(t[1])||t[1]==='var'||WR.includes(t[1])};
   const WR=['Integer','Double','Boolean','Character','Long','Object'];
   const feq=()=>{if(!isType())return false;let q=p+1;if(T[q]&&T[q][1]==='<'){let d=0;do{if(T[q][1]==='<')d++;else if(T[q][1]==='>')d--;q++}while(d>0&&T[q])}while(T[q]&&T[q][1]==='['&&T[q+1]&&T[q+1][1]===']')q+=2;return !!(T[q]&&T[q][0]==='i'&&T[q+1]&&T[q+1][1]===':')};
   const isDecl=()=>{let q=p+1;if(T[q]&&T[q][1]==='<'){let d=0;do{if(T[q][1]==='<')d++;else if(T[q][1]==='>')d--;q++}while(d>0&&T[q])}while(T[q]&&T[q][1]==='['&&T[q+1]&&T[q+1][1]===']')q+=2;return T[q]&&T[q][0]==='i'};
@@ -1674,15 +1674,16 @@ function runJava0(src,inp,opt){opt=opt||{};const L=!!opt.live,IMP=new Set(),PK={
       case'addLast':o.push(a[0]);return;
       case'reversed':{const r=o.slice().reverse();r.al=1;return r}
       case'sort':{if(a.length&&a[0]!==null&&!(a[0]&&a[0].cmp))throw new Unsup('.sort(Comparator)');o.sort(a[0]&&a[0].cmp||jcmp);return}
-      case'ensureCapacity':case'trimToSize':return;}}
+      case'ensureCapacity':case'trimToSize':return;case'iterator':case'listIterator':return{ij:1,l:o,i:0,last:-1};}}
       else if(Array.isArray(o)&&!o.al&&n==='clone'){const r=o.slice();r.et=o.et;return r}
     else if(o&&o.sb){switch(n){case'append':o.s+=str(a[0]);return o;case'toString':return o.s;case'length':return o.s.length;case'reverse':o.s=[...o.s].reverse().join('');return o;case'isEmpty':return o.s==='';case'indexOf':return o.s.indexOf(str(a[0]));
       case'insert':{const i=num(a[0]);o.s=o.s.slice(0,i)+str(a[1])+o.s.slice(i);return o}case'deleteCharAt':{const i=num(a[0]);if(i<0||i>=o.s.length)throw new JErr('StringIndexOutOfBoundsException: index '+i);o.s=o.s.slice(0,i)+o.s.slice(i+1);return o}
       case'charAt':{const i=num(a[0]);if(i<0||i>=o.s.length)throw new JErr('StringIndexOutOfBoundsException: index '+i);return new Chr(o.s[i])}case'setLength':o.s=o.s.slice(0,num(a[0]));return}}
     else if(o&&o.rn){switch(n){case'nextInt':return a.length>1?num(a[0])+o.rn.nextInt(num(a[1])-num(a[0])):o.rn.nextInt(a.length?num(a[0]):undefined);case'nextDouble':return new Dbl(o.rn.nextDouble());case'nextBoolean':return o.rn.nextBoolean()}}
+    else if(o&&o.ij){switch(n){case'hasNext':return o.i<o.l.length;case'next':if(o.i>=o.l.length)throw new JErr('NoSuchElementException: مفيش عناصر تانية. اتأكد من hasNext() قبل next()');o.last=o.i;return o.l[o.i++];case'remove':if(o.last<0)throw new JErr('IllegalStateException: لازم تنادي next() قبل remove()');o.l.splice(o.last,1);o.i=o.last;o.last=-1;return}}
     else if(o&&o.sc)return sc(n);
     else if(o===null)throw new JErr('NullPointerException: استدعاء دالة على null');
-    {const ls=typeof o==='string'?JSTR:Array.isArray(o)&&o.al?JAL:o&&o.sb?JSB:o&&o.rn?JRN:null,k=ls&&jNear(n,ls);if(k)throw new JErr('cannot find symbol: الدالة '+n+'() مش موجودة. قصدك '+k+'() ؟ (الجافا حساسة لحالة الحروف)');throw new Unsup('.'+n+'()')}}
+    {const ls=typeof o==='string'?JSTR:Array.isArray(o)&&o.al?JAL:o&&o.sb?JSB:o&&o.rn?JRN:o&&o.ij?['hasNext','next','remove']:null,k=ls&&jNear(n,ls);if(k)throw new JErr('cannot find symbol: الدالة '+n+'() مش موجودة. قصدك '+k+'() ؟ (الجافا حساسة لحالة الحروف)');throw new Unsup('.'+n+'()')}}
   function st(k,a){const dd=a.some(x=>x instanceof Dbl),n=a.map(num),s=str(a[0]);
     switch(k){case'Math.abs':return dd?new Dbl(Math.abs(n[0])):Math.abs(n[0]);case'Math.max':{const r=Math.max(...n);return dd?new Dbl(r):r}case'Math.min':{const r=Math.min(...n);return dd?new Dbl(r):r}
      case'Math.pow':return new Dbl(Math.pow(n[0],n[1]));case'Math.sqrt':return new Dbl(Math.sqrt(n[0]));case'Math.floor':return new Dbl(Math.floor(n[0]));case'Math.ceil':return new Dbl(Math.ceil(n[0]));
@@ -1991,10 +1992,10 @@ function conHtml(k,out,fin,msg,soft){const c=CON[k],nd=c&&c.need,kk=String(k).re
   else if(msg)h+='<div class="why '+(soft?'':'bad')+'">'+esc(msg)+'</div>';
   else if(fin)h+='<div class="mute">✔ انتهى التشغيل</div>';
   return h+'</div>'}
-  function conStep(k){const c=CON[k];if(!c)return;closeJop();let h;c.ps=null;dbgClear(k);
+  function conStep(k){const c=CON[k];if(!c)return;closeJop();let h;c.ps=null;dbgClear(k);if(String(k).startsWith('rv|')){delete RVERR[k];rvPaint(k)}
   try{const o=runJava(c.code,c.lines.map(l=>l+'\n').join(''),{live:true,dlg:c.dlg,eof:c.eof,seed:c.seed,dbg:c.dbg});c.need=null;h=conHtml(k,o,true)}
   catch(e){if(e instanceof Pause){c.need=null;c.ps=e;dbgMark(k,e.line);h=conHtml(k,e.out,false)+dbgPanel(k,e)}else if(e instanceof Need){c.need=e;h=conHtml(k,e.out,false)}
-  else{c.need=null;jRun(k,e);h=conHtml(k,e.out,true,e instanceof JErr?'خطأ في الكود'+(e.line>=0?' (سطر '+(e.line+1)+')':'')+': '+e.message:e instanceof Unsup?'المشغّل مش فاهم جزء في كودك ('+e.message+'). ده مش معناه إن كودك غلط'+(String(k).startsWith('pg|')?'، المشغّل بيدعم جزء من الجافا بس (شوف المدعوم تحت).':'، تقدر تبعته للمدرس.'):'حصل خطأ غير متوقع: '+(e&&e.message),e instanceof Unsup)}}
+  else{c.need=null;rvErr(k,e);jRun(k,e);h=conHtml(k,e.out,true,e instanceof JErr?'خطأ في الكود'+(e.line>=0?' (سطر '+(e.line+1)+')':'')+': '+e.message:e instanceof Unsup?'المشغّل مش فاهم جزء في كودك ('+e.message+'). ده مش معناه إن كودك غلط'+(String(k).startsWith('pg|')?'، المشغّل بيدعم جزء من الجافا بس (شوف المدعوم تحت).':'، تقدر تبعته للمدرس.'):'حصل خطأ غير متوقع: '+(e&&e.message),e instanceof Unsup)}}
   OUT[k]=h;const el=[...document.querySelectorAll('[data-ok]')].find(x=>x.dataset.ok===k);
   if(el){el.innerHTML=h;const i=el.querySelector('.conin');if(i)setTimeout(()=>i.focus(),20)}
   if(c.need&&c.need.kind==='dlg')showJop(k,c.need)}
@@ -2442,9 +2443,9 @@ function exportCsv(){
   if(!await tchOk())return;
   if(await ask('ده هيصفّر نقط وإجابات وحلول كل الطلاب ('+st.length+' طالب) نهائياً. الحسابات والأسئلة هتفضل.\nهنزّل نسخة CSV احتياطية الأول.\nاكتب كلمة: تصفير',{input:1,bad:1,btn:'صفّر'})!=='تصفير')return;await dbBackup('before-reset');
   exportCsv();
-  const o={};st.forEach(u=>{['answers','done','sub','bonus','seen','game'].forEach(k=>{o['quiz/users/'+u.name+'/'+k]=null})});
+  const o={};st.forEach(u=>{['answers','done','sub','bonus','seen','game','learn'].forEach(k=>{o['quiz/users/'+u.name+'/'+k]=null})});
   DB.saving=true;setTimeout(()=>{DB.saving=false},100);
-  firebase.database().ref().update(o).then(()=>{st.forEach(u=>{u.answers={};u.done={};delete u.sub;delete u.bonus;delete u.game});toast('اتصفّر الترم ✅');render()}).catch(()=>toast('⚠️ فشل التصفير'))}
+  firebase.database().ref().update(o).then(()=>{st.forEach(u=>{u.answers={};u.done={};delete u.sub;delete u.bonus;delete u.game;delete u.learn});toast('اتصفّر الترم ✅');render()}).catch(()=>toast('⚠️ فشل التصفير'))}
 /* ===== إدارة حسابات الطلاب ===== */
 async function delStu(n){if(!await admOk())return;const u=D.users[n];if(!u||u.teacher)return;
   if(!await dangerOk('تحذير: حذف نهائي','هتمسح حساب <b>'+esc(n)+'</b> نهائيًا بكل نقطه وإجاباته.<br><b>مش هينفع تتراجع أبدًا.</b>','أيوه، احذف نهائيًا'))return;
@@ -2480,12 +2481,12 @@ function tV(){RV=[];Object.values(D.users).filter(u=>!u.teacher).forEach(u=>Obje
     })
   });
   render()}
-  function runStu(i){const r=RV[i];conStart('rv|'+r.n+'|'+r.c.id,lrun(r.s))}
+  function runStu(i){const r=RV[i],ed=RVED[r.n+'|'+r.c.id];conStart('rv|'+r.n+'|'+r.c.id,typeof ed==='string'?ed:lrun(r.s))}
   function decide(i,ok){if(!(me().teacher||hasP('r')||isAdm())||(RV[i]&&RV[i].n===S.user&&!me().teacher&&!isSup()))return;const r=RV[i],note=$('#nt-'+i).value.trim(),pp=Math.floor(+$('#pp-'+i).value);
   if(ok&&!(pp>=1&&pp<=POINTS_C))return alert('اكتب نقط من 1 لـ '+POINTS_C+' قبل القبول.');
   if(!ok&&!note)return alert('اكتب سبب الرفض عشان الطالب يعرف إيه الغلط.');
   DB.saving=true;setTimeout(()=>DB.saving=false,100);
-  const u=D.users[r.n],s=Object.assign({},u.sub[r.c.id],{st:ok?'ok':'bad',note,at2:Date.now()});u.sub[r.c.id]=s;
+  const u=D.users[r.n],s=Object.assign({},u.sub[r.c.id],{st:ok?'ok':'bad',note,at2:Date.now()}),ek=r.n+'|'+r.c.id,ed=RVED[ek];delete s.fix;if(ok&&typeof ed==='string'&&ed!==r.s.code&&ed.trim())s.fix={code:ed,by:S.user,role:me().teacher?'المدرس':'الأدمن',at:Date.now()};delete RVED[ek];u.sub[r.c.id]=s;
   const ref=firebase.database().ref('quiz/users/'+r.n);ref.child('sub/'+r.c.id).set(s);
   if(ok){u.done[r.c.id]=Date.now();ref.child('done/'+r.c.id).set(u.done[r.c.id]);u.cp=u.cp||{};u.cp[r.c.id]=pp;ref.child('cp/'+r.c.id).set(pp)}render()}
   function tA(){
@@ -3094,15 +3095,35 @@ function tV(){RV=[];Object.values(D.users).filter(u=>!u.teacher).forEach(u=>Obje
   <input id="rvdp" type="number" min="1" max="${POINTS_C}" value="${dp}" title="النقط الافتراضية للقبول" style="width:90px" onchange="S.rvdp=this.value">
   <button class="sm" style="background:var(--ok);color:#fff" onclick="rvBulk()" ${nb?'':'disabled'}>✅ قبول الكل (${nb})</button></div>
   <div class="mute" style="font-size:12px;margin-top:8px">اختصارات الكيبورد: <b>A</b> قبول · <b>R</b> رفض · <b>J</b>/<b>K</b> التالي/السابق · <b>Space</b> تشغيل الكود. "قبول الكل" مش بيشمل الحلول المتشابهة 🚩.</div></div>
-  ${pend.map(([r,i],pos)=>{const f=fl[r.c.id+'|'+r.n];return `<div class="card weak rvc ${pos===RVP?'rvcur':''}" data-pos="${pos}" onclick="rvCur(${pos},event)"><div class="row"><b>${esc(r.n)}</b><span class="tag">${esc(r.c.title)}</span>${f?`<span class="simflag" title="متشابه مع ${esc(f.n)}">🚩 متشابه مع ${esc(f.n)} (${Math.round(f.v*100)}%)</span>`:''}</div><div class="mute">${ltr(r.c.task)}</div><pre class="q-code">${esc(r.s.code)}</pre>
+  ${pend.map(([r,i],pos)=>{const f=fl[r.c.id+'|'+r.n];return `<div class="card weak rvc ${pos===RVP?'rvcur':''}" data-pos="${pos}" onclick="rvCur(${pos},event)"><div class="row"><b>${esc(r.n)}</b><span class="tag">${esc(r.c.title)}</span>${f?`<span class="simflag" title="متشابه مع ${esc(f.n)}">🚩 متشابه مع ${esc(f.n)} (${Math.round(f.v*100)}%)</span>`:''}</div><div class="mute">${ltr(r.c.task)}</div>${rvCodeHtml(r,i)}
   <div class="row"><button class="ghost sm" onclick="runStu(${i})">شغّل الكود</button><button class="ghost sm" onclick="copyTxt(RV[${i}].s.code,this)">📋 نسخ الكود</button></div><div id="so-${i}" data-ok="rv|${r.n}|${r.c.id}">${OUT['rv|'+r.n+'|'+r.c.id]||''}</div>
   <div class="qrs">${RVQR.map((q,k)=>`<button class="ghost sm" onclick="rvQr(${i},${k})">${esc(q.length>22?q.slice(0,22)+'…':q)}</button>`).join('')}</div>
   <input id="nt-${i}" placeholder="ملاحظتك للطالب (لازم في الرفض، اختياري في القبول)">
   <div class="row"><input id="pp-${i}" type="number" min="1" max="${POINTS_C}" value="${dp}" placeholder="النقط (1-${POINTS_C})" style="width:120px"><button class="sm" style="background:var(--ok);color:#fff" onclick="decide(${i},true)">قبول</button><button class="sm" style="background:var(--bad);color:#fff" onclick="decide(${i},false)">رفض</button></div></div>`}).join('')||'<div class="card"><span class="mute">مفيش حاجة مستنية. 🎉</span></div>'}
   <div class="card"><h3>اللي اتراجع</h3><div class="row"><button class="del sm" onclick="clearAccepted()">🧹 مسح المقبول</button></div>${old.map(r=>`<div class="check row"><b style="flex:1">${esc(r.n)} - ${esc(r.c.title)}</b><span style="color:var(--${r.s.st==='ok'?'ok':'bad'})">${r.s.st==='ok'?'مقبول':'مرفوض'}</span></div>`).join('')||'<span class="mute">لسه.</span>'}</div>`}
-function rvQr(i,k){const e=$('#nt-'+i);if(e){e.value=(e.value?e.value+' ':'')+RVQR[k];e.focus()}}
+  /* ---- مراجعة الكود: أرقام السطور + تعديل أخطاء بسيطة ---- */
+const RVERR={},RVED={};
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'.rvcode{direction:ltr;text-align:left;font-family:"Fira Code",Consolas,monospace;font-size:13px;line-height:1.55;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 0;overflow:auto;max-height:420px;margin:6px 0}.rvl{display:flex;white-space:pre;min-width:max-content;padding:0 10px}.rvn{flex:none;width:34px;text-align:right;padding-inline-end:12px;color:var(--mute);user-select:none}.rvs{flex:none;width:16px;user-select:none}.rvl.rverr{background:rgba(229,56,74,.2);box-shadow:inset 4px 0 0 var(--bad)}.rvl.rverr .rvn{color:var(--bad);font-weight:700}.rvl.rvadd{background:rgba(34,197,94,.18);box-shadow:inset 4px 0 0 var(--ok)}.rvl.rvdel{background:rgba(229,56,74,.12);text-decoration:line-through;opacity:.8}.rvta{width:100%;min-height:140px;direction:ltr;text-align:left;font-family:"Fira Code",Consolas,monospace;font-size:13px;line-height:1.55;box-sizing:border-box;margin:6px 0}.rvedn{font-size:12px;color:var(--ok);margin-top:6px}.fixw{border-color:var(--ok)!important}.rvc .cmx .CodeMirror,.rvc .cmx .CodeMirror-scroll{min-height:0!important}.rvc .cmx .CodeMirror-scroll{max-height:420px}.rvc .CodeMirror .rverr{background:rgba(229,56,74,.22);box-shadow:inset 4px 0 0 var(--bad)}'}));
+const rvKey=r=>r.n+'|'+r.c.id;
+function rvCodeHtml(r,i){const k='rv|'+rvKey(r),ed=RVED[rvKey(r)];
+  if(typeof ed==='string')return '<div class="rvedn">✏️ وضع تعديل الأخطاء البسيطة. لما تقبل الحل، الطالب هيشوف تعديلك باللون الأخضر ومكتوب إن '+(me().teacher?'المدرس':'الأدمن')+' عدّل.</div><textarea id="rve-'+i+'" class="code" data-ed data-rvi="'+i+'" data-rvk="'+esc('rv|'+rvKey(r))+'" spellcheck="false">\n'+esc(ed)+'</textarea><div class="row"><button class="ghost sm" onclick="rvCancel('+i+')">↩️ إلغاء التعديل</button></div>';
+  const el=RVERR[k];
+  return '<textarea id="rvv-'+i+'" class="code" data-ed data-ro="1" data-rvk="'+esc(k)+'" spellcheck="false">\n'+esc(String(r.s.code||''))+'</textarea><div class="row"><button class="ghost sm" onclick="rvEdit('+i+')">✏️ تعديل أخطاء بسيطة</button></div>'}
+function rvEdit(i){const r=RV[i];if(!r)return;RVED[rvKey(r)]=String(r.s.code||'');render();setTimeout(()=>{const t=$('#rve-'+i);if(t&&t.cm)t.cm.focus()},30)}
+function rvIn(i,v){const r=RV[i];if(r)RVED[rvKey(r)]=v}
+function rvCancel(i){const r=RV[i];if(!r)return;delete RVED[rvKey(r)];render()}
+function rvPaint(k){const t=[...document.querySelectorAll('textarea[data-rvk]')].find(x=>x.dataset.rvk===k);if(!t||!t.cm)return;const cm=t.cm;for(let n=0;n<cm.lineCount();n++)cm.removeLineClass(n,'background','rverr');const l=RVERR[k];if(l==null||l>=cm.lineCount())return;cm.addLineClass(l,'background','rverr');cm.scrollIntoView({line:l,ch:0},40)}
+function rvWire(){document.querySelectorAll('textarea[data-rvk]').forEach(t=>{const cm=t.cm;if(!cm)return;if(t.dataset.rvi!=null)cm.on('change',()=>rvIn(+t.dataset.rvi,cm.getValue()));rvPaint(t.dataset.rvk)})}
+function rvErr(k,e){if(!String(k).startsWith('rv|')||!(e instanceof JErr)||!(e.line>=0))return;RVERR[k]=e.line;rvPaint(k)}
+function lineDiff(a,b){const A=String(a).split('\n'),B=String(b).split('\n'),n=A.length,m=B.length;if(n*m>250000)return B.map(t=>['+',t]);
+  const d=Array.from({length:n+1},()=>new Uint16Array(m+1));for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)d[i][j]=A[i]===B[j]?d[i+1][j+1]+1:Math.max(d[i+1][j],d[i][j+1]);
+  const o=[];let i=0,j=0;while(i<n&&j<m){if(A[i]===B[j]){o.push([' ',B[j]]);i++;j++}else if(d[i+1][j]>=d[i][j+1]){o.push(['-',A[i]]);i++}else{o.push(['+',B[j]]);j++}}
+  while(i<n)o.push(['-',A[i++]]);while(j<m)o.push(['+',B[j++]]);return o}
+function fixView(s){const f=s&&s.fix;if(!f||typeof f.code!=='string')return '';let n=0;
+  return '<div class="why fixw">✏️ '+esc(f.role||'المدرس')+' عمل تعديل بسيط على كودك: الأسطر الخضرا اتضافت أو اتغيرت، والحمرا اتشالت.</div><div class="rvcode fixc">'+lineDiff(s.code||'',f.code).map(([t,x])=>{if(t!=='-')n++;return '<div class="rvl'+(t==='+'?' rvadd':t==='-'?' rvdel':'')+'"><span class="rvn">'+(t==='-'?'':n)+'</span><span class="rvs">'+(t==='+'?'+':t==='-'?'−':'')+'</span><span class="rvt">'+(esc(x)||' ')+'</span></div>'}).join('')+'</div>'}
+  function rvQr(i,k){const e=$('#nt-'+i);if(e){e.value=(e.value?e.value+' ':'')+RVQR[k];e.focus()}}
 function rvCur(pos,ev){if(ev&&ev.target.closest&&ev.target.closest('button,input,select,textarea'))return;RVP=pos;document.querySelectorAll('.rvc').forEach(c=>c.classList.toggle('rvcur',+c.dataset.pos===pos))}
-async function rvBulk(){const dp=Math.floor(+($('#rvdp')||{}).value||POINTS_C);if(!(dp>=1&&dp<=POINTS_C))return alert('النقط من 1 لـ '+POINTS_C);const fl=simFlags(),flt=S.rvf||'',list=RV.filter(r=>r.s.st==='pending'&&(me().teacher||isSup()||r.n!==S.user)&&(!flt||r.c.id===flt)&&!fl[r.c.id+'|'+r.n]);if(!list.length)return toast('مفيش حاجة تتقبل');
+async function rvBulk(){const dp=Math.floor(+($('#rvdp')||{}).value||POINTS_C);if(!(dp>=1&&dp<=POINTS_C))return alert('النقط من 1 لـ '+POINTS_C);const fl=simFlags(),flt=S.rvf||'',list=RV.filter(r=>r.s.st==='pending'&&(me().teacher||isSup()||r.n!==S.user)&&(!flt||r.c.id===flt)&&!fl[r.c.id+'|'+r.n]&&typeof RVED[r.n+'|'+r.c.id]!=='string');if(!list.length)return toast('مفيش حاجة تتقبل');
   if(!await ask('تقبل '+list.length+' حل بـ '+dp+' نقطة لكل واحد؟\n(الحلول المتشابهة 🚩 مش داخلة)'))return;
   DB.saving=true;setTimeout(()=>DB.saving=false,100);const m={},now=Date.now();
   list.forEach(r=>{const u=D.users[r.n],s=Object.assign({},u.sub[r.c.id],{st:'ok',note:'',at2:now});u.sub[r.c.id]=s;u.done[r.c.id]=now;u.cp=u.cp||{};u.cp[r.c.id]=dp;const b='quiz/users/'+r.n+'/';m[b+'sub/'+r.c.id]=s;m[b+'done/'+r.c.id]=now;m[b+'cp/'+r.c.id]=dp});
@@ -3887,7 +3908,7 @@ const LRN_PRAISE=['برافو! 👏','عاش يا وحش! 💪','تمام كده
 const lrnRnd=s=>s.k==='play'?s.m.length:s.k==='trace'?s.arr.length:s.k==='train'?s.m.length:s.k==='sort'?s.it.length:s.k==='mines'?1:s.k==='dry'?s.st.length:0;
 function lrnVals(s){if(!s._v){let a=0,m=-1e9;s._v=s.arr.map(x=>{if(s.op==='sum'){a+=x;return a}m=Math.max(m,x);return m})}return s._v}
 function lrnOpts(c){const o=[c];[c+1,c-1,c+2,c+3,c-2].forEach(x=>{if(x>=0&&o.length<3&&!o.includes(x))o.push(x)});return lrnShuf(o.length).map(i=>o[i])}
-  function lrnReward(lid,stars){const u=me();if(!u||u.teacher)return 0;const R=[0,5,10,20],k='lrn_'+lid;u.game=u.game||{};const have=+u.game[k]||0,now=R[stars]||0;LRN.ptsHave=have;if(now<=have)return 0;u.game[k]=now;try{DB.save({['game/'+k]:now})}catch(e){}return now-have}
+  function lrnReward(lid,stars,oldS){const u=me();if(!u||u.teacher)return 0;const R=[0,5,10,20],have=R[oldS]||0,now=R[stars]||0;LRN.ptsHave=have;return now>have?now-have:0}
 function lrnSave(lid,stars,x){const u=me();u.learn=u.learn||{};const o=u.learn[lid]||{},r={s:Math.max(o.s||0,stars),x:Math.max(o.x||0,x),t:Date.now()};u.learn[lid]=r;try{DB.save({['learn/'+lid]:r})}catch(e){}}
 function lrnView(){try{const c=document.querySelector('#lrnroot .lncard');if(!c)return;const t=c.getBoundingClientRect().top;if(t<8||t>innerHeight*.6)window.scrollTo({top:Math.max(0,window.scrollY+t-70),behavior:'auto'})}catch(e){}}
   function lrnTop(){try{const r=document.getElementById('lrnroot');if(!r)return;const t=r.getBoundingClientRect().top;if(t<0)window.scrollTo({top:Math.max(0,window.scrollY+t-8),behavior:'auto'})}catch(e){}}
@@ -3899,7 +3920,7 @@ function lrnPaint(){if(window.__lrnDirty&&LRN.v!=='end'){window.__lrnDirty=0;ren
 function lrnOpen(uid,lid){lrnCtx();lrnSnd('tap');const l=LRN_U.find(u=>u.id===uid).lessons.find(x=>x.id===lid);
   LRN={v:'play',u:uid,l:lid,q:l.s.map((_,i)=>i),n0:l.s.length,i:0,h:3,sel:null,chk:null,mem:{},xp:0,rq:{},okN:0,badN:0,st:0,gained:0,combo:0,best:0,hl:0,shk:0,mid:0,endFx:0,rk0:lrnRank(lrnXP()).i};
   lrnInit();lrnPaint();lrnTop()}
-  function lrnInit(){const s=lrnS();if(!s)return;LRN.chk=null;LRN.dp=0;LRN.sel=s.k==='build'?[]:null;const k=s.k;
+function lrnInit(){const s=lrnS();if(!s)return;if((s.k==='mcq'||s.k==='fill')&&Array.isArray(s.o)&&s.o.length>1&&typeof s.a==='number'){const p=lrnShuf(s.o.length);s.o=p.map(i=>s.o[i]);s.a=p.indexOf(s.a)}LRN.chk=null;LRN.dp=0;LRN.sel=s.k==='build'?[]:null;const k=s.k;
   LRN.mem=k==='match'?{L:lrnShuf(s.p.length),R:lrnShuf(s.p.length),done:[],a:null,b:null,bad:null,miss:0}
    :k==='play'?{r:0,open:[],mm:0}:k==='trace'?{r:0,mm:0,pick:null}:k==='train'?{r:0,open:[],mm:0,fill:{}}
    :k==='sort'?{r:0,open:[],mm:0,placed:{}}:k==='mines'?{rev:{}}:{};
@@ -3949,7 +3970,7 @@ function lrnMine(i){const s=lrnS(),m=LRN.mem;if(LRN.chk||m.rev[i])return;const c
   else{m.rev[i]=2;lrnJudge(false,{snd:'boom'});LRN.msg=LRN_OOPS[LRN.badN%LRN_OOPS.length];LRN.chk={ok:false,i}}
   lrnPaint()}
 function lrnFinish(){const stars=LRN.h>=3?3:LRN.h===2?2:1,perfect=!LRN.badN,x=LRN.xp+20+stars*5+(perfect?15:0),old=(lrnProg()[LRN.l]||{}).x||0,before=lrnRank(lrnXP()).i;
-  LRN.st=stars;LRN.perfect=perfect;LRN.gained=Math.max(0,x-old);lrnSave(LRN.l,stars,x);LRN.pts=lrnReward(LRN.l,stars);if(LRN.pts){window.__lrnDirty=1;toast('🎁 +'+LRN.pts+' نقطة تحفيز')}
+  LRN.st=stars;LRN.perfect=perfect;LRN.gained=Math.max(0,x-old);LRN.pts=lrnReward(LRN.l,stars,(lrnProg()[LRN.l]||{}).s||0);lrnSave(LRN.l,stars,x);if(LRN.pts){window.__lrnDirty=1;toast('🎁 +'+LRN.pts+' نقطة تحفيز')}
   LRN.rankUp=lrnRank(lrnXP()).i>before;LRN.unitDone=lrnU().lessons.every(l=>lrnProg()[l.id]);LRN.v='end';lrnPaint()}
 function lrnEndFx(){const t=(f,d)=>setTimeout(f,d);
   t(()=>lrnSnd('win'),120);t(()=>{try{confetti()}catch(e){}},250);
