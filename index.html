@@ -12,6 +12,36 @@
 (function(){try{var t=localStorage.getItem('testme_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}})();
 function curTheme(){var t=document.documentElement.getAttribute('data-theme');return t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}
 function themeIcon(){return curTheme()==='dark'?'☀️':'🌙'}
+/* ===== ألوان الستايل (دارك مود فقط) ===== */
+var ACCENTS=[
+ ['blue','أزرق','#22d3ee',''],
+ ['black','أسود','#e5e7eb','--java:#e5e7eb;--java-d:#9ca3af;--acc2:#6b7280;--btn-ink:#000;--bg:#000;--card:#0a0a0a;--line:#262626;--code:#000;--glow:rgba(255,255,255,.18)'],
+ ['pink','بينك','#ff4fa3','--java:#ff4fa3;--java-d:#ec2c8b;--acc2:#c026d3;--btn-ink:#1a0210;--bg:#0f0610;--card:#1a0b19;--line:#3a1a38;--code:#0b040b;--glow:rgba(255,79,163,.4)'],
+ ['red','أحمر','#ff4d4d','--java:#ff4d4d;--java-d:#e11d2e;--acc2:#fb7185;--btn-ink:#1a0204;--bg:#100506;--card:#1c0b0d;--line:#3d1a1d;--code:#0b0304;--glow:rgba(255,77,77,.4)'],
+ ['green','أخضر','#34d399','--java:#34d399;--java-d:#10b981;--acc2:#a3e635;--btn-ink:#03140d;--bg:#050f0a;--card:#0b1a13;--line:#1a3a2b;--code:#030a06;--glow:rgba(52,211,153,.4)'],
+ ['yellow','أصفر','#facc15','--java:#facc15;--java-d:#eab308;--acc2:#fb923c;--btn-ink:#1a1300;--bg:#0f0d04;--card:#1a1708;--line:#3a3410;--code:#0a0802;--glow:rgba(250,204,21,.4)']
+];
+(function(){
+ var css='';
+ ACCENTS.forEach(function(a){if(!a[3])return;
+  css+=':root[data-theme="dark"][data-accent="'+a[0]+'"]{'+a[3]+'}';
+  css+='@media(prefers-color-scheme:dark){:root:not([data-theme="light"])[data-accent="'+a[0]+'"]{'+a[3]+'}}';
+ });
+ var s=document.createElement('style');s.id='accentCss';s.textContent=css;document.head.appendChild(s);
+ try{var v=localStorage.getItem('testme_accent');if(v)document.documentElement.setAttribute('data-accent',v)}catch(e){}
+})();
+function curAccent(){return document.documentElement.getAttribute('data-accent')||'blue'}
+function setAccent(k){
+ if(k==='blue')document.documentElement.removeAttribute('data-accent');else document.documentElement.setAttribute('data-accent',k);
+ try{k==='blue'?localStorage.removeItem('testme_accent'):localStorage.setItem('testme_accent',k)}catch(e){}
+ if(typeof profPaint==='function'&&document.getElementById('pfOv'))profPaint();
+}
+function accentHTML(){
+ var c=curAccent(),dark=curTheme()==='dark';
+ return '<h3>🎨 لون الستايل</h3><div class="pfg">'+ACCENTS.map(function(a){
+  return '<button class="pfb '+(c===a[0]?'on':'')+'" onclick="setAccent(\''+a[0]+'\')" style="font-size:13px;gap:6px"><span style="width:16px;height:16px;border-radius:50%;background:'+a[2]+';display:inline-block;box-shadow:0 0 8px '+a[2]+'"></span>'+a[1]+'</button>';
+ }).join('')+'</div>'+(dark?'':'<div class="mute" style="font-size:12px;margin-top:6px">⚠️ الألوان دي بتظهر في الدارك مود بس، فعّل الوضع الليلي 🌙 عشان تشوفها</div>');
+}
 function toggleTheme(){var n=curTheme()==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);try{localStorage.setItem('testme_theme',n)}catch(e){}document.querySelectorAll('.thm').forEach(function(b){b.textContent=themeIcon()})}
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Fira+Code:wght@400;500&display=swap">
@@ -594,20 +624,20 @@ function obxFlush(){const o=lsGet(OBX_KEY,{}),db=firebase.database();for(const n
     const m={};for(const k in p)m['quiz/users/'+n+'/'+k]=p[k];
     DB.saving=true;setTimeout(()=>{DB.saving=false},100);
     return db.ref().update(m).then(()=>{obxDone(n,p);toast('✅ إجاباتك اللي اتحفظت أوفلاين اتبعتت')})}).catch(()=>{})}}
-function recover(){DB.init().then(()=>{if(OFFLINE)return;if(S.user&&!me()){S.user=null;render();toast('حسابك اتغيّر أو اتمسح. سجّل دخول تاني.')}else if(S.user)softRender();else render()})}
+    let RECING=0;function recover(){if(RECING)return;RECING=1;DB.init().finally(()=>{RECING=0}).then(()=>{if(OFFLINE)return;if(S.user&&!me()){S.user=null;render();toast('حسابك اتغيّر أو اتمسح. سجّل دخول تاني.')}else if(S.user)softRender();else render()})}
 const DB={
   key:'quizsys_v1',
-  async init(){try{if(navigator.onLine===false)throw new Error('offline');const r=firebase.database().ref('quiz'),v=(await Promise.race([r.get(),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),6000))])).val();
+  async init(){try{if(navigator.onLine===false)throw new Error('offline');const r=firebase.database().ref('quiz'),v=(await Promise.race([r.get(),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),20000))])).val();
     if(!v){D=this.seed();await r.set(D);return}
-    D={users:v.users||{},sessions:v.sessions||[],questions:v.questions||[],challenges:v.challenges||[],snips:v.snips||[]};
+    D={users:v.users||{},sessions:v.sessions||[],questions:v.questions||[],challenges:v.challenges||[],snips:v.snips||[],donreq:v.donreq||{}};
     Object.values(D.users).forEach(u=>{u.answers=u.answers||{};u.done=u.done||{}});obxApply(D);OFFLINE=false;cacheSave()}
-    catch(e){const c=lsGet(CACHE_KEY,null);if(c&&c.users){D=c;obxApply(D);OFFLINE=true;toast('📴 شغّال أوفلاين من آخر نسخة محفوظة على الجهاز')}else alert('تعذر الاتصال بقاعدة البيانات. راجع firebaseConfig والـ Rules.')}},
+    catch(e){const c=lsGet(CACHE_KEY,null);if(c&&c.users){D=c;obxApply(D);if(!OFFLINE)toast('📴 شغّال أوفلاين من آخر نسخة محفوظة على الجهاز');OFFLINE=true}else alert('تعذر الاتصال بقاعدة البيانات. راجع firebaseConfig والـ Rules.')}},
    save(p){DB.saving=true;setTimeout(()=>DB.saving=false,100);const pr=[];try{if(!S.user||!D.users[S.user])return;const db=firebase.database(),u=D.users[S.user];
     if(u.teacher){if(OFFLINE){toast('⚠️ مفيش اتصال بالسيرفر. تعديلات المدرس مش بتتحفظ أوفلاين.');return}pr.push(db.ref('quiz/sessions').set(D.sessions),db.ref('quiz/questions').set(D.questions),db.ref('quiz/challenges').set(D.challenges),db.ref('quiz/snips').set(D.snips))}
     if(p){const o={},un=S.user;obxAdd(un,p);for(const k in p)o['quiz/users/'+un+'/'+k]=p[k];pr.push(db.ref().update(o).then(()=>obxDone(un,p)))}else if(!OFFLINE)pr.push(db.ref('quiz/users/'+S.user).set(u))}catch(e){pr.push(Promise.reject(e))}
     Promise.all(pr).catch(()=>toast('⚠️ مقدرتش أحفظ التغيير. اتأكد من النت وجرّب تاني.'))},
     listen(){firebase.database().ref('quiz').on('value',s=>{const v=s.val();if(!v||DB.saving)return;
-      const n={users:v.users||{},sessions:v.sessions||[],questions:v.questions||[],challenges:v.challenges||[],snips:v.snips||[]};
+      const n={users:v.users||{},sessions:v.sessions||[],questions:v.questions||[],challenges:v.challenges||[],snips:v.snips||[],donreq:v.donreq||{}};
       Object.values(n.users).forEach(u=>{u.answers=u.answers||{};u.done=u.done||{}});obxApply(n);
     if(sig(n)===sig(D))return;
     D=n;cacheSave();setTimeout(donNotify,0);if(S.user&&!D.users[S.user]){S.user=null;try{localStorage.removeItem(SESSION_KEY)}catch(e){}render();toast('حسابك اتغيّر أو اتمسح. سجّل دخول تاني.')}else if(S.user)softRender()})},
@@ -616,6 +646,8 @@ const DB={
 /* الصق هنا الكونفج من Firebase (Project settings ← Your apps) */
 const firebaseConfig={apiKey:"حط_الـ_apiKey_هنا",authDomain:"حط_الـ_authDomain_هنا",databaseURL:"https://test-me-fd64f-default-rtdb.europe-west1.firebasedatabase.app",projectId:"test-me-fd64f"};
 firebase.initializeApp(firebaseConfig);
+try{firebase.database().INTERNAL.forceLongPolling()}catch(e){console.warn('longpoll',e)}
+try{firebase.database().INTERNAL.forceLongPolling()}catch(e){console.warn('longpoll',e)}
 let D={users:{},sessions:[],questions:[],challenges:[],snips:[]};
 const S={user:null,tab:'quiz',sid:null,qi:-1,lsec:null,tsid:null};
 const DRAFT={};
@@ -913,14 +945,14 @@ function donList(){
   L.innerHTML=arr.length?arr.map(k=>`<div class="donr${k===DON.to?' on':''}" role="option" data-n="${esc(k)}"><span dir="auto">${esc(D.users[k].name||k)}</span><span class="mute">مستوى ${level(pts(D.users[k]))}</span></div>`).join(''):'<div class="mute" style="padding:12px;text-align:center">مفيش طالب بالاسم ده</div>'}
 function donCheck(){
   const N=document.getElementById('donN'),B=document.getElementById('donOk'),H=document.getElementById('donSel');if(!N||!B||!H||!me())return;
-  const n=Number(N.value),bal=pts(me()),valid=Number.isInteger(n)&&n>=1&&n<=bal,sel=DON.to&&D.users[DON.to];
+  const n=Number(N.value),bal=donAvail(me()),valid=Number.isInteger(n)&&n>=1&&n<=bal,sel=DON.to&&D.users[DON.to];
   B.disabled=!(valid&&sel);
   if(N.value!==''&&!valid){H.style.color='var(--bad)';H.textContent=n>bal?'رصيدك ('+bal+') مش كفاية':'اكتب عدد نقط صحيح (1 أو أكتر)'}
   else{H.style.color='';H.textContent=sel?'المتبرَّع له: '+(D.users[DON.to].name||DON.to)+' — رصيده: '+pts(D.users[DON.to])+' نقطة':'اختار الطالب من القايمة'}}
 function donOpen(){
   const u=me();if(!u||u.teacher)return;
   if(OFFLINE){toast('التبرع محتاج اتصال بالنت 📴',1);return}
-  const bal=pts(u);if(bal<1){toast('معندكش نقط تتبرع بيها لسه',1);return}
+  const bal=donAvail(u);if(bal<1){toast('معندكش نقط تتبرع بيها لسه (أو نقطك كلها في طلبات مستنية الأدمن)',1);return}
   donClose();DON.to=null;DON.busy=false;
   const ov=document.createElement('div');ov.id='donOv';
   ov.style.cssText='position:fixed;inset:0;z-index:10001;background:rgba(10,18,30,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px';
@@ -930,7 +962,7 @@ function donOpen(){
   <label for="donN">عدد النقط</label><input id="donN" type="text" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="مثلاً 10">
   <label for="donQ">الطالب</label><input id="donQ" autocomplete="off" placeholder="🔍 دور على اسم الطالب...">
   <div id="donL" role="listbox"></div><div id="donSel" class="mute"></div>
-  <div class="row" style="margin-top:12px"><button id="donOk" disabled>تبرّع</button><button id="donNo" class="ghost">إلغاء</button></div></div>`;
+  <div class="row" style="margin-top:12px"><button id="donOk" disabled>ابعت الطلب للأدمن</button><button id="donNo" class="ghost">إلغاء</button></div></div>`;
   document.body.appendChild(ov);
   ov.onmousedown=e=>{if(e.target===ov)donClose()};
   ov.onkeydown=e=>{if(e.key==='Escape')donClose()};
@@ -938,9 +970,69 @@ function donOpen(){
   ov.querySelector('#donN').oninput=function(){this.value=this.value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'');donCheck()};
   ov.querySelector('#donQ').oninput=donList;
   ov.querySelector('#donL').onclick=e=>{const r=e.target.closest('.donr');if(!r)return;DON.to=r.dataset.n;donList();donCheck()};
-  ov.querySelector('#donOk').onclick=donGo;
+  ov.querySelector('#donOk').onclick=donSend;
   donList();donCheck();ov.querySelector('#donN').focus()}
-async function donGo(){
+  const donPend=u=>Object.values(D.donreq||{}).filter(r=>r&&r.from===u.name&&!r.st).reduce((s,r)=>s+(+r.n||0),0);
+const donAvail=u=>pts(u)-donPend(u);
+async function donSend(){
+  if(DON.busy)return;
+  const u=me(),to=DON.to,N=document.getElementById('donN'),n=Number(N&&N.value);
+  if(!u||u.teacher||!to||!D.users[to]||D.users[to].teacher||to===S.user)return;
+  if(!Number.isInteger(n)||n<1){toast('اكتب عدد نقط صحيح',1);return}
+  if(n>donAvail(u)){toast('رصيدك (بعد خصم الطلبات المعلّقة) مش كفاية',1);return}
+  if(exLock()){toast('مينفعش تتبرع وقت الامتحان',1);return}
+  if(OFFLINE||navigator.onLine===false){toast('التبرع محتاج اتصال بالنت 📴',1);return}
+  const nm=D.users[to].name||to;DON.busy=true;
+  if(!await ask('هتبعت طلب تبرع بـ '+n+' نقطة لـ '+nm+'.\nالأدمن هيراجع الطلب الأول، والنقط مش هتتحوّل غير لما يوافق.',{title:'طلب تبرع',btn:'أيوه، ابعت الطلب'})){DON.busy=false;return}
+  try{
+    const db=firebase.database();
+    if(!(await db.ref('quiz/users/'+to+'/name').get()).exists()){toast('الطالب ده اتمسح أو اتغيّر اسمه',1);DON.busy=false;donList();return}
+    if(n>donAvail(me())){toast('رصيدك اتغيّر ومبقاش كفاية',1);DON.busy=false;donCheck();return}
+    const id=Date.now()+'_'+Math.random().toString(36).slice(2,6),q={from:S.user,to,n,at:Date.now()};
+    DB.saving=true;setTimeout(()=>{DB.saving=false},100);
+    await db.ref('quiz/donreq/'+id).set(q);
+    D.donreq=D.donreq||{};D.donreq[id]=q;cacheSave();donClose();qrender();
+    toast('⏳ طلب التبرع اتبعت للأدمن. النقط مش هتتحوّل غير بعد موافقته')
+  }catch(e){toast('⚠️ الطلب ماتبعتش: '+(e&&(e.code||e.message)),1)}
+  DON.busy=false}
+function donReqCard(){
+  const L=Object.entries(D.donreq||{}).filter(([k,r])=>r&&!r.st).sort((a,b)=>(a[1].at||0)-(b[1].at||0));
+  if(!L.length)return '';
+  return '<div class="card" style="border-color:#e08a1e"><h3>🎁 طلبات تبرع مستنية موافقتك ('+L.length+')</h3>'+L.map(([k,r])=>{
+    const f=D.users[r.from],t=D.users[r.to],bal=f?pts(f):0,bad=!f||!t||f.teacher||t.teacher,low=!bad&&bal<r.n;
+    return '<div class="check row" style="flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:220px"><b>'+esc(r.from)+'</b> عاوز يتبرع بـ <b>'+(+r.n||0)+'</b> نقطة لـ <b>'+esc(r.to)+'</b>'
+    +'<div class="mute" style="font-size:12px">رصيد '+esc(r.from)+' دلوقتي: '+bal+(t?' · رصيد '+esc(r.to)+': '+pts(t):'')+' · '+new Date(r.at||0).toLocaleString('ar-EG')+'</div>'
+    +(bad?'<div style="color:var(--bad);font-size:12px">⚠️ أحد الطالبين اتمسح. ارفض الطلب.</div>':'')+(low?'<div style="color:var(--bad);font-size:12px">⚠️ رصيده أقل من المبلغ.</div>':'')+'</div>'
+    +'<button class="sm" style="background:var(--ok);color:#fff"'+(bad||low?' disabled':'')+' onclick="donDecide(\''+k+'\',true)">✅ قبول</button><button class="sm" style="background:var(--bad);color:#fff" onclick="donDecide(\''+k+'\',false)">❌ رفض</button></div>'}).join('')+'</div>'}
+async function donDecide(id,ok){
+  if(!isAdm())return;
+  const r=(D.donreq||{})[id];if(!r||r.st)return;
+  if(OFFLINE||navigator.onLine===false){toast('محتاج اتصال بالنت 📴',1);return}
+  try{
+    const db=firebase.database(),cur=(await db.ref('quiz/donreq/'+id).get()).val();
+    if(!cur||cur.st){toast('الطلب ده اتعالج قبل كده',1);return}
+    const o={};o['quiz/donreq/'+id+'/st']=ok?'ok':'bad';
+    const f=D.users[r.from],t=D.users[r.to];let ks,kr;
+    if(ok){
+      if(!f||!t||f.teacher||t.teacher){toast('أحد الطالبين اتمسح. ارفض الطلب',1);return}
+      if(pts(f)<r.n){toast('رصيد '+r.from+' مبقاش كفاية',1);return}
+      const x=Date.now()+'_'+Math.random().toString(36).slice(2,6);ks='gs_'+x+'_'+r.to;kr='gr_'+x+'_'+r.from;
+      o['quiz/users/'+r.from+'/game/'+ks]=-r.n;o['quiz/users/'+r.to+'/game/'+kr]=r.n}
+    DB.saving=true;setTimeout(()=>{DB.saving=false},100);
+    await db.ref().update(o);
+    r.st=ok?'ok':'bad';
+    if(ok){f.game=f.game||{};f.game[ks]=-r.n;t.game=t.game||{};t.game[kr]=r.n}
+    cacheSave();qrender();
+    toast(ok?'✅ اتقبل تبرع '+r.from+' لـ '+r.to+' ('+r.n+' نقطة)':'❌ اترفض تبرع '+r.from+' لـ '+r.to)
+  }catch(e){toast('⚠️ فشل: '+(e&&(e.code||e.message)),1)}}
+function donReqNotify(){
+  const u=me();if(!u||u.teacher)return;DON.rs=DON.rs||{};
+  Object.entries(D.donreq||{}).forEach(([k,r])=>{
+    if(!r||r.from!==S.user||!r.st||DON.rs[k])return;DON.rs[k]=1;
+    const nm=(D.users[r.to]&&D.users[r.to].name)||r.to;
+    toast(r.st==='ok'?'✅ الأدمن وافق على تبرعك بـ '+r.n+' نقطة لـ '+nm:'❌ الأدمن رفض تبرعك بـ '+r.n+' نقطة لـ '+nm,r.st==='ok'?0:1);
+    firebase.database().ref('quiz/donreq/'+k).remove().catch(()=>{})})}
+async function donGoOld(){
   if(DON.busy)return;
   const u=me(),to=DON.to,N=document.getElementById('donN'),n=Number(N&&N.value);
   if(!u||u.teacher||!to||!D.users[to]||D.users[to].teacher||to===S.user)return;
@@ -995,7 +1087,7 @@ function render(){cmSave();setTimeout(bcSync,0);
   if(!xl&&(S.tab==='pg'||S.tab==='t-pg'))pgWire();
   if(!xl&&(S.tab==='t-s'||S.tab==='a-k'))snWire();
   chInit();if(!xl&&(S.tab==='chat'||S.tab==='t-g'))chWire();
-  if(!tch){checkLevel();donNotify()}
+  if(!tch){checkLevel();donNotify();donReqNotify()}
 }
 function hdr(extra){return `<header class="top"><div class="logo"><i>&lt;/&gt;</i>Testme</div><div class="sp"></div>${extra||''}<button class="ghost sm thm" onclick="toggleTheme()" aria-label="تبديل الوضع الليلي">${themeIcon()}</button><button class="ghost sm" onclick="logout()">خروج</button></header>`}
 
@@ -1133,7 +1225,7 @@ function studentView(){
   const u=me(),p=pts(u),lv=level(p),inLv=p%XP_LEVEL,T=tier(lv),N=tier(lv+1);
   const tabs=[['quiz','الأسئلة'],['lab','تمرين كود'],['snip','كودات'],['pg','🧪 المحرر'],['board','الترتيب'],['rep','تقريري'],['learn','🎮 تعلّم'],['game','🏆 بطولة'],['chat','💬 الجروبات'+chBadgeTxt()]].concat(Object.values(EX).some(e=>e.pub)?[['xres','📊 نتايج الامتحان']]:[]).concat(isMod()?[['m-q','🛡️ إدارة الأسئلة']]:[]).concat(isAdm()?[['a-s','👑 إدارة الطلاب'],['a-c','📂 حلول الطلاب'],['a-q','➕ أسئلة']]:[]).concat(isQA()&&!isAdm()?[['a-q','➕ أسئلة']]:[]).concat(hasP('s')?[['a-k','📋 إضافة كودات']]:[]).concat(hasP('c')?[['a-x','💻 إضافة تمارين كود']]:[]).concat(hasP('r')?[['a-r','✅ مراجعة']]:[]).concat(isSup()?[['a-p','🔐 الصلاحيات']]:[]);
   return hdr(`<span class="av g${T.g}" style="--c:${T.c};--c2:${T.c2}">${esc(u.name.slice(0,1).toUpperCase())}</span><div class="who"><span class="nm t${T.i} g${T.g}" style="--c:${T.c};--c2:${T.c2}"><b>${esc(u.name)}</b></span><span class="ttl g${T.g}" style="--c:${T.c};--c2:${T.c2}" data-o="${T.o}">${T.e} ${T.t}</span></div><span class="sp"></span>${isMod()?'<span class="chip">🛡️ مساعد</span>':''}<span class="chip">المستوى ${lv}</span><span class="chip"><b class="cnt" data-k="pts" data-n="${p}">${p}</b> نقطة</span>`)+
-  `<div class="tip" id="tip">${esc(tipFor())}</div>${isAdm()?bcCard()+shCard():''}
+  `<div class="tip" id="tip">${esc(tipFor())}</div>${isAdm()?donReqCard()+bcCard()+shCard():''}
   <div class="card"><div class="row"><span class="mute">التقدم للمستوى ${lv+1}${N.i!==T.i?' — لقب «'+N.t+'» بيستناك':''}</span><div class="sp"></div><span class="mute">${inLv}/${XP_LEVEL}</span><button class="ghost sm" onclick="donOpen()">🎁 تبرع بنقط</button><button class="ghost sm" onclick="donTop()">🏆 أكتر المتبرعين</button>${isAdm()?'<button class="ghost sm" onclick="bulkOpen()">⚡ نقط للكل</button>':''}</div><div class="bar"><b style="width:${inLv/XP_LEVEL*100}%"></b></div></div>${dailyCard()}
   ${tabsHtml(tabs)}`+
   ({quiz:quizView,lab:labView,snip:snipView,pg:pgView,xres:exResView,'m-q':mQ,'a-s':aS,'a-c':tA,'a-q':aQ,'a-k':aK,'a-x':aX,'a-p':aP,'a-r':tV,board:boardView,rep:repView,learn:learnView,game:tqView,chat:chatView}[S.tab])();
@@ -1226,7 +1318,9 @@ const chBadgeTxt=()=>{const n=chUnread();return n?' ('+n+')':''};
 function chBadge(){const t=[...document.querySelectorAll('.tab')].find(x=>/S\.tab='(chat|t-g)'/.test(x.getAttribute('onclick')||''));if(t)t.textContent='💬 الجروبات'+chBadgeTxt()}
 function chMarkSeen(){const g=CH.g[S.cg];if(g&&g.last&&$('#chMsgs')){try{localStorage.setItem(chSeenK(S.cg),g.last.ts)}catch(e){}chBadge()}}
 function chInit(){if(CH.on||!S.user)return;CH.on=1;
-  chRef('chat/groups').on('value',s=>{CH.g=s.val()||{};CH.ready=1;chGUpd()},e=>{if(!CH.err){CH.err=1;toast('⚠️ الجروبات مش شغالة: Firebase Rules مش مسموحة على chat',1)}})}
+  try{const c=JSON.parse(localStorage.getItem('testme_chg')||'null');if(c){CH.g=c;CH.ready=1}}catch(e){}
+  fetch(firebaseConfig.databaseURL+'/chat/groups.json').then(r=>r.json()).then(v=>{if(!CH.fresh){CH.g=v||{};CH.ready=1;chGUpd()}}).catch(()=>{});chRef('chat/cnt/'+S.user).on('value',s=>{CH.cnt=+s.val()||0},()=>{});
+  chRef('chat/groups').on('value',s=>{CH.g=s.val()||{};CH.ready=1;CH.fresh=1;try{localStorage.setItem('testme_chg',JSON.stringify(CH.g))}catch(e){}chGUpd()},e=>{if(!CH.err){CH.err=1;toast('⚠️ الجروبات مش شغالة: Firebase Rules مش مسموحة على chat',1)}})}
 function chAttach(gid){if(CH.at===gid)return;chDet();CH.at=gid;CH.msgs=[];CH.typ={};
   CH.q=chRef('chat/msgs/'+gid).orderByKey().limitToLast(200);CH.q.on('value',s=>{const a=[];s.forEach(c=>{a.push([c.key,c.val()])});CH.msgs=a;chMsgsUpd()});
   CH.tr=chRef('chat/typ/'+gid);CH.tr.on('value',s=>{CH.typ=s.val()||{};chSub()})}
@@ -1254,8 +1348,8 @@ function chListHtml(){const ids=Object.keys(CH.g).sort((a,b)=>chLt(CH.g[b])-chLt
 const chHeadHtml=g=>`<button class="ghost sm" onclick="chBack()" aria-label="رجوع">→</button><span class="chgav" style="width:40px;height:40px;font-size:18px">${esc(chIc(g))}</span><div style="flex:1;min-width:0"><b>${esc(g.name)}</b><div class="chsub" id="chSub">${chSubHtml(g)}</div></div>${chMod(g)?'<button class="ghost sm" onclick="chGMenu()" aria-label="خيارات">⋮</button>':''}`;
 const chPinHtml=g=>g.pin?`<div class="chpin" onclick="chJump('${g.pin.id}')">📌 <span>${esc(chNm(g.pin.u))}: ${esc(g.pin.t)}</span>${chMod(g)?'<button class="ghost sm" onclick="event.stopPropagation();chPin(null)">✕</button>':''}</div>`:'';
 function chCompHtml(g){if(!chCan(g))return '<div class="chlock">🔒 المحادثة مقفولة، المشرفين بس اللي يقدروا يكتبوا</div>';
-  return `<div class="chcomp${CH.code?' code':''}${CH.draft?' has':''}" id="chComp"><div id="chRp"></div><button class="ghost chcodeopt${CH.code?' on':''}" id="chCodeB" onclick="chCodeTgl()">&lt;/&gt; رسالة كود</button><div class="chin"><textarea id="chIn" rows="1" dir="auto" placeholder="${CH.code?'اكتب الكود هنا... (Ctrl+Enter للإرسال)':'اكتب رسالة...'}" oninput="chInput(this)" onkeydown="chKey(event)">${esc(CH.draft)}</textarea><button class="chsend" onclick="chSend()" aria-label="إرسال"><span style="display:inline-block;transform:scaleX(-1)">➤</span></button></div></div>`}
-function chWireComp(){chRpUpd();const t=$('#chIn');if(t){t.style.height='auto';t.style.height=Math.min(t.scrollHeight,140)+'px'}}
+  return `<div class="chcomp${CH.code?' code':''}${CH.draft?' has':''}" id="chComp"><div id="chRp"></div><button class="ghost chcodeopt${CH.code?' on':''}" id="chCodeB" onclick="chCodeTgl()">&lt;/&gt; رسالة كود</button><div id="chCd" class="chcd"></div><div class="chin"><button class="ghost chsend" id="chStk" onclick="stkOpen()" aria-label="ستيكرز">🖼</button><textarea id="chIn" rows="1" dir="auto" placeholder="${CH.code?'اكتب الكود هنا... (Ctrl+Enter للإرسال)':'اكتب رسالة...'}" oninput="chInput(this)" onkeydown="chKey(event)">${esc(CH.draft)}</textarea><button class="chsend" onclick="chSend()" aria-label="إرسال"><span style="display:inline-block;transform:scaleX(-1)">➤</span></button></div></div>`}
+  function chWireComp(){chRpUpd();chCdTick();const t=$('#chIn');if(t){t.style.height='auto';t.style.height=Math.min(t.scrollHeight,140)+'px'}}
 function chCompUpd(){const g=CH.g[S.cg],w=$('#chCompW');if(!g||!w)return;const ok=chCan(g)?'1':'0';if(w.dataset.ok===ok)return;w.innerHTML=chCompHtml(g);w.dataset.ok=ok;chWireComp()}
 function chWire(){const g=S.cg&&CH.g[S.cg];if(!g)return;chAttach(S.cg);const e=$('#chMsgs');if(!e)return;
   e.scrollTop=CH.sb>90&&CH.st!=null?CH.st:e.scrollHeight;e.onscroll=chDownUpd;chDownUpd();chWireComp();chMarkSeen()}
@@ -1272,7 +1366,7 @@ function chMsgHtml(id,m,pv,g){
   if(m.del)b=`<div class="chb del" id="m-${id}">🚫 ${m.dby&&m.dby!==m.u?'الرسالة دي اتحذفت بواسطة المشرف':mn?'إنت حذفت الرسالة دي':'الرسالة دي اتحذفت'}</div>`;
   else{const role=chRole(m.u,g),nm=first&&!mn?`<div class="chn" style="color:${chHue(m.u)}">${esc(chNm(m.u))}${role?`<span class="chrole">${role}</span>`:''}</div>`:'',
     q=m.rp?`<div class="chq" onclick="event.stopPropagation();chJump('${m.rp.id}')"><b>${esc(chNm(m.rp.u))}</b><span>${esc(m.rp.t)}</span></div>`:'',
-    body=m.c?`<div class="chcodeh"><span>&lt;/&gt; Java</span><button class="ghost sm" onclick="event.stopPropagation();chCopy('${id}',this)">نسخ</button></div><pre class="chcode">${chHl(m.t||'')}</pre>`:`<div class="chtxt${chBig(m.t)?' big':''}" dir="auto">${fmt(m.t)}</div>`;
+    body=chStkId(m)?chStkHtml(chStkId(m)):m.c?`<div class="chcodeh"><span>&lt;/&gt; Java</span><button class="ghost sm" onclick="event.stopPropagation();chCopy('${id}',this)">نسخ</button></div><pre class="chcode">${chHl(m.t||'')}</pre>`:`<div class="chtxt${chBig(m.t)?' big':''}" dir="auto">${fmt(m.t)}</div>`;
     b=`<div class="chb" id="m-${id}" onclick="chMenu('${id}')">${nm}${q}${body}${chRx(id,m)}<div class="chtm">${chTm(m.ts)}</div></div>`}
   return `<div class="chr${mn?' me':''}">${av}${b}</div>`}
 function chSheet(h){chShClose();const o=document.createElement('div');o.id='chSh';o.onclick=e=>{if(e.target===o)chShClose()};o.innerHTML='<div>'+h+'</div>';document.body.appendChild(o)}
@@ -1281,11 +1375,11 @@ function chMenu(id){const m=chM(id),g=CH.g[S.cg];if(!m||m.del||m.sys||!g)return;
   chSheet(`<div class="chsh"><div class="chemo">${CH_EMO.map((e,i)=>`<button class="${mine==i?'on':''}" onclick="chReact('${id}',${i})">${e}</button>`).join('')}</div>${chCan(g)?`<button class="ghost act" onclick="chReply('${id}')">↩ رد</button>`:''}<button class="ghost act" onclick="chCopy('${id}');chShClose()">📋 نسخ ${m.c?'الكود':'الرسالة'}</button>${chMod(g)?`<button class="ghost act" onclick="chPin('${id}')">${g.pin&&g.pin.id===id?'📌 إلغاء التثبيت':'📌 تثبيت الرسالة'}</button>`:''}${m.u===S.user||chMod(g)?`<button class="del act" onclick="chDel('${id}')">🗑 حذف الرسالة</button>`:''}</div>`)}
 function chCopy(id,b){const m=chM(id);if(m&&!m.del)copyTxt(m.t,b)}
 function chReact(id,i){const gid=S.cg,m=chM(id);if(!gid||!m||m.del)return;const cur=m.r&&m.r[i]&&m.r[i][S.user],o={};for(let k=0;k<CH_EMO.length;k++)o['chat/msgs/'+gid+'/'+id+'/r/'+k+'/'+S.user]=(k==i&&!cur)?1:null;chRoot().update(o).catch(()=>toast('⚠️ الريأكشن ما اتبعتش',1));chShClose()}
-function chReply(id){const m=chM(id);if(!m)return;CH.rp={id,u:m.u,t:m.c?'</> كود':String(m.t).replace(/\s+/g,' ').slice(0,80)};chShClose();chRpUpd();const t=$('#chIn');if(t)t.focus()}
+function chReply(id){const m=chM(id);if(!m)return;CH.rp={id,u:m.u,t:m.c?'</> كود':chStkId(m)?'🖼 ستيكر':String(m.t).replace(/\s+/g,' ').slice(0,80)};chShClose();chRpUpd();const t=$('#chIn');if(t)t.focus()}
 function chRpUpd(){const e=$('#chRp');if(!e)return;e.innerHTML=CH.rp?`<div class="chrp"><b>↩ ${esc(chNm(CH.rp.u))}</b><span>${esc(CH.rp.t)}</span><button class="ghost sm" onclick="CH.rp=null;chRpUpd()">✕</button></div>`:''}
 function chJump(id){chShClose();const e=document.getElementById('m-'+id);if(!e)return toast('الرسالة دي قديمة ومش محمّلة');e.scrollIntoView({block:'center',behavior:'smooth'});e.classList.remove('chfl');void e.offsetWidth;e.classList.add('chfl')}
 function chPin(id){const g=CH.g[S.cg];if(!g||!chMod(g))return;chShClose();const p='chat/groups/'+S.cg+'/pin';
-  if(!id||(g.pin&&g.pin.id===id)){chRef(p).remove();return}const m=chM(id);if(!m||m.del)return;chRef(p).set({id,u:m.u,t:m.c?'</> كود':String(m.t).replace(/\s+/g,' ').slice(0,80)})}
+  if(!id||(g.pin&&g.pin.id===id)){chRef(p).remove();return}const m=chM(id);if(!m||m.del)return;chRef(p).set({id,u:m.u,t:m.c?'</> كود':chStkId(m)?'🖼 ستيكر':String(m.t).replace(/\s+/g,' ').slice(0,80)})}
 async function chDel(id){const g=CH.g[S.cg],m=chM(id);if(!g||!m)return;chShClose();if(!(m.u===S.user||chMod(g)))return;
   if(!await ask('تمسح الرسالة دي؟ هتفضل ظاهرة للكل إنها اتحذفت.',{title:'حذف رسالة',btn:'احذف'}))return;
   const o={};o['chat/msgs/'+S.cg+'/'+id]={u:m.u,ts:m.ts,del:1,dby:S.user};if(g.pin&&g.pin.id===id)o['chat/groups/'+S.cg+'/pin']=null;
@@ -1300,12 +1394,61 @@ function chKey(e){const t=e.target;
   if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){const coarse=matchMedia('(pointer:coarse)').matches;if(CH.code?(e.ctrlKey||e.metaKey):!coarse){e.preventDefault();chSend()}}}
 function chCodeTgl(){CH.code=CH.code?0:1;const c=$('#chComp'),t=$('#chIn'),b=$('#chCodeB');if(c)c.classList.toggle('code',!!CH.code);if(b)b.classList.toggle('on',!!CH.code);if(t){t.placeholder=CH.code?'اكتب الكود هنا... (Ctrl+Enter للإرسال)':'اكتب رسالة...';t.focus()}}
 function chSend(){const g=CH.g[S.cg],t=$('#chIn');if(!g||!t||!chCan(g))return;let v=t.value.replace(/\s+$/,'');if(CH.code)v=v.replace(/^\n+/,'');if(!v.trim())return;
-  if(v.length>(CH.code?6000:2000))return toast('الرسالة طويلة قوي، قسّمها');
+if(v.length>(CH.code?6000:2000))return toast('الرسالة طويلة قوي، قسّمها');
+  if(!chSpamOk())return;
   const gid=S.cg,id=chRef('chat/msgs/'+gid).push().key,ts=exNow(),m={u:S.user,t:v,ts};if(CH.code)m.c=1;if(CH.rp)m.rp=CH.rp;
   const o={};o['chat/msgs/'+gid+'/'+id]=m;o['chat/groups/'+gid+'/last']={u:S.user,t:CH.code?'</> كود':v.replace(/\s+/g,' ').slice(0,60),ts};o['chat/typ/'+gid+'/'+S.user]=null;
-  CH.stick=1;chRoot().update(o).catch(()=>toast('⚠️ الرسالة ما اتبعتتش، اتأكد من النت',1));
+  chCount();CH.stick=1;chRoot().update(o).catch(()=>toast('⚠️ الرسالة ما اتبعتتش، اتأكد من النت',1));
   t.value='';t.style.height='';CH.draft='';CH.rp=null;CH.tw=0;CH.code=0;const c=$('#chComp');if(c)c.classList.remove('has','code');const b=$('#chCodeB');if(b)b.classList.remove('on');t.placeholder='اكتب رسالة...';chRpUpd();t.focus()}
 function chOpen(id){chDet();S.cg=id;CH.draft='';CH.rp=null;CH.code=0;CH.sb=0;chAttach(id);render()}
+/* ===== 🖼 ستيكرز + مانع السبام ===== */
+const STK_EXT={1:'png',2:'jpg',3:'gif',4:'jpg',5:'jpg',6:'jpg',7:'gif',8:'gif',9:'gif',10:'png',11:'png',12:'png',13:'png',14:'png',15:'png',16:'png',17:'png',18:'png',19:'gif',20:'png',21:'png'};
+const STK_LV=[{n:1,need:20,ids:[1,2,3,4,5,6,7]},{n:2,need:100,ids:[8,9,10,11,12,13,14]},{n:3,need:500,ids:[15,16,17,18,19,20,21]}];
+const SPAM={n:3,win:5000,cd:60000}; /* أكتر من 3 رسايل في 5 ثواني = مستقطع 60 ثانية */
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
+.chst{width:150px;height:150px;object-fit:contain;display:block;border-radius:8px}
+.stkh{font-weight:800;margin:12px 0 6px}
+.stkg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stkb{aspect-ratio:1;padding:4px;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);box-shadow:none;border-radius:12px;font-size:22px;display:grid;place-items:center;overflow:hidden;min-height:0}
+.stkb:hover{filter:none;transform:none;background:color-mix(in srgb,var(--java) 12%,var(--bg))}
+.stkb img{width:100%;height:100%;object-fit:contain}
+.stkb.lock{opacity:.5}
+.chcd{display:none;background:var(--badbg);color:var(--bad);border-radius:8px;padding:5px 10px;margin-bottom:6px;font-size:13px;font-weight:700;text-align:center}
+.chsend:disabled{opacity:.4;pointer-events:none}
+`}));
+const stkSrc=i=>'STICKER/'+i+'.'+STK_EXT[i];
+const chStkId=m=>{const x=/^\[\[stk:(\d+)\]\]$/.exec((m&&m.t)||'');return x?+x[1]:0};
+const chStkHtml=i=>{i=+i;return STK_EXT[i]?'<img class="chst" src="'+stkSrc(i)+'" alt="ستيكر" draggable="false">':'🖼 ستيكر'};
+const stkCntK=()=>'testme_stkc_'+S.user;
+function stkCnt(){let l=0;try{l=+localStorage.getItem(stkCntK())||0}catch(e){}return Math.max(CH.cnt||0,l)}
+function chCount(){const n=stkCnt()+1;CH.cnt=n;try{localStorage.setItem(stkCntK(),n)}catch(e){}
+  chRef('chat/cnt/'+S.user).transaction(x=>(x||0)+1);
+  const L=STK_LV.find(l=>l.need===n);if(L)toast('🎉 اتفتح مستوى '+L.n+' من الستيكرز! دوس 🖼 في الجروب')}
+function stkOpen(){const g=CH.g[S.cg];if(!g||!chCan(g))return;stkSheet()}
+function stkSheet(){const c=stkCnt(),own=chOwner();
+  chSheet('<div class="chsh stkw"><h3>🖼 الستيكرز</h3><div class="mute" style="font-size:12px">'+(own?'كله مفتوح ليك 👑':'عدد رسايلك: '+c)+'</div>'+
+  STK_LV.map(L=>{const ok=own||c>=L.need;
+    return '<div class="stkh">المستوى '+L.n+(ok?' ✅':' 🔒 <small class="mute">(ابعت '+(L.need-c)+' رسالة كمان — '+c+'/'+L.need+')</small>')+'</div><div class="stkg">'+
+    L.ids.map(i=>ok?'<button class="stkb" onclick="stkSend('+i+')"><img src="'+stkSrc(i)+'" alt=""></button>':'<button class="stkb lock" onclick="toast(\'بيتفتح بعد '+L.need+' رسالة 🔒\')">🔒</button>').join('')+'</div>'}).join('')+'</div>')}
+function stkSend(i){const g=CH.g[S.cg];chShClose();if(!g||!chCan(g)||!STK_EXT[i])return;
+  const L=STK_LV.find(l=>l.ids.includes(i));if(!chOwner()&&stkCnt()<L.need)return toast('الستيكر ده لسه مقفول 🔒');
+  if(!chSpamOk())return;
+  const gid=S.cg,id=chRef('chat/msgs/'+gid).push().key,ts=exNow(),m={u:S.user,t:'[[stk:'+i+']]',ts};if(CH.rp)m.rp=CH.rp;
+  const o={};o['chat/msgs/'+gid+'/'+id]=m;o['chat/groups/'+gid+'/last']={u:S.user,t:'🖼 ستيكر',ts};o['chat/typ/'+gid+'/'+S.user]=null;
+  chCount();CH.stick=1;chRoot().update(o).catch(e=>{console.error('sticker',e);toast('⚠️ الستيكر اترفض: '+((e&&e.code)||'راجع الـ Rules'),1)});CH.rp=null;chRpUpd()}
+/* ---- مانع السبام ---- */
+const spK=()=>'testme_spam_'+S.user;
+function spLeft(){let u=0;try{u=+localStorage.getItem(spK())||0}catch(e){}return Math.max(0,Math.max(u,CH.spU||0)-Date.now())}
+function chSpamOk(){const L=spLeft();
+  if(L>0){toast('⏳ استنى '+Math.ceil(L/1000)+' ثانية قبل ما تبعت تاني',1);chCdTick();return false}
+  const now=Date.now();CH.sp=(CH.sp||[]).filter(t=>now-t<SPAM.win);
+  if(CH.sp.length>=SPAM.n){CH.sp=[];CH.spU=now+SPAM.cd;try{localStorage.setItem(spK(),CH.spU)}catch(e){}
+    toast('🚫 بتبعت بسرعة جداً! اتمنعت من الكتابة دقيقة',1);chCdTick();return false}
+  CH.sp.push(now);return true}
+function chCdTick(){clearTimeout(CH.cdt);const e=$('#chCd'),b=$('.chsend'),s=$('#chStk'),L=spLeft();
+  if(e){e.style.display=L>0?'block':'none';e.textContent=L>0?'⏳ مستقطع بسبب السبام: '+Math.ceil(L/1000)+' ثانية':''}
+  document.querySelectorAll('.chsend').forEach(x=>x.disabled=L>0);
+  if(L>0)CH.cdt=setTimeout(chCdTick,500)}
 function chBack(){chTypOff();chDet();S.cg=null;render()}
 function chSys(gid,t,x){const ts=exNow(),o=Object.assign({},x||{}),id=chRef('chat/msgs/'+gid).push().key;o['chat/msgs/'+gid+'/'+id]={sys:1,t,ts};o['chat/groups/'+gid+'/last']={u:S.user,t,ts};return chRoot().update(o).catch(()=>toast('⚠️ العملية فشلت. راجع النت أو الـ Rules',1))}
 async function chNew(){if(!chOwner())return;const n=((await ask('اسم الجروب:',{input:1,title:'جروب جديد'}))||'').trim().slice(0,40);if(!n)return;
@@ -2689,7 +2832,7 @@ function bcInit(){
   const db=firebase.database();
   db.ref('.info/serverTimeOffset').on('value',s=>{BC_OFF=s.val()||0});
   db.ref('.info/connected').on('value',s=>{BC_ONLINE=s.val()===true;bcPing();offBar();if(BC_ONLINE){obxFlush();if(OFFLINE)recover()}});
-  setInterval(()=>{if(OFFLINE&&BC_ONLINE)recover()},5000);
+  setInterval(()=>{if(OFFLINE&&BC_ONLINE)recover()},15000);
   db.ref('presence').on('value',s=>{BC_P=s.val()||{};bcUpdateCnt()});
   db.ref('broadcast').on('value',s=>bcRecv(s.val()));
   setInterval(bcUpdateCnt,3000);
@@ -3027,7 +3170,7 @@ function profPaint(){let ov=$('#pfOv');if(!ov){ov=document.createElement('div');
   const aOpen=i=>lv>=AVS[i][1]||un.has('a'+i),fOpen=i=>lv>=FRS[i][1]||un.has('f'+i);
   ov.innerHTML='<div class="card pfbox"><div class="row"><h2 style="margin:0">🎨 تخصيص شكلك</h2><div class="sp"></div><button class="ghost sm" onclick="profClose()">✕</button></div>'+
   '<div class="pfprev"><span class="av2 big fr-'+d.fr+'">'+em+'</span><span class="nm t'+T.i+' g'+T.g+'" style="--c:'+T.c+';--c2:'+T.c2+'"><i>'+S2.e+'</i> <b>'+esc(u.name)+'</b></span> <span class="ttl g'+T.g+'" style="--c:'+T.c+';--c2:'+T.c2+'" data-o="'+T.o+'">'+S2.t+'</span></div>'+
-  '<h3>الصورة الرمزية</h3><div class="pfg"><button class="pfb '+(d.av<0?'on':'')+'" onclick="PFD.av=-1;profPaint()" title="الحرف الأول">'+ini+'</button>'+AVS.map((a,i)=>aOpen(i)?'<button class="pfb '+(d.av===i?'on':'')+'" onclick="PFD.av='+i+';profPaint()">'+a[0]+'</button>':'<button class="pfb lock" onclick="toast(\'بيتفتح عند المستوى '+a[1]+' أو من صندوق النهارده 🎁\')">🔒<small>'+a[1]+'</small></button>').join('')+'</div>'+
+  accentHTML()+'<h3>الصورة الرمزية</h3><div class="pfg"><button class="pfb '+(d.av<0?'on':'')+'" onclick="PFD.av=-1;profPaint()" title="الحرف الأول">'+ini+'</button>'+AVS.map((a,i)=>aOpen(i)?'<button class="pfb '+(d.av===i?'on':'')+'" onclick="PFD.av='+i+';profPaint()">'+a[0]+'</button>':'<button class="pfb lock" onclick="toast(\'بيتفتح عند المستوى '+a[1]+' أو من صندوق النهارده 🎁\')">🔒<small>'+a[1]+'</small></button>').join('')+'</div>'+
   '<h3>الإطار</h3><div class="pfg">'+FRS.map((f,i)=>fOpen(i)?'<button class="pfb fr '+(d.fr===i?'on':'')+'" onclick="PFD.fr='+i+';profPaint()"><span class="av2 fr-'+i+'">'+em+'</span><small>'+f[0]+'</small></button>':'<button class="pfb fr lock" onclick="toast(\'بيتفتح عند المستوى '+f[1]+' أو من صندوق النهارده 🎁\')">🔒<small>مستوى '+f[1]+'</small></button>').join('')+'</div>'+
   '<h3>اللقب</h3><div class="pfg pft"><button class="pfb t '+(!d.ti?'on':'')+'" onclick="PFD.ti=0;profPaint()">⭐ تلقائي (أعلى لقب)</button>'+TIERS.map((t,i)=>i+1<=T.i?'<button class="pfb t '+(d.ti===i+1?'on':'')+'" onclick="PFD.ti='+(i+1)+';profPaint()">'+t[1]+' '+t[0]+'</button>':'<button class="pfb t lock" onclick="toast(\'بيتفتح عند المستوى '+(i+1)+'\')">🔒 مستوى '+(i+1)+'</button>').join('')+'</div>'+
   '<div class="row" style="margin-top:14px"><button onclick="profSave()">حفظ</button><button class="ghost" onclick="profClose()">إلغاء</button><div class="sp"></div><button class="ghost sm" onclick="profClose();tourStart(true)">🧭 الجولة التعريفية</button></div></div>';
@@ -4152,7 +4295,22 @@ function lrnCss(){if(document.getElementById('lrnCss'))return;const st=document.
 @media (prefers-reduced-motion:reduce){.ln *{animation:none!important}}
 @media(max-width:480px){.lnmt{grid-template-columns:1fr}.ln button.lnbox{width:56px}}`;document.head.appendChild(st)}
 /* ===== 🎮 آخر الوحدة ===== */
-    DB.init().then(()=>{restore();render();DB.listen()});
+(function boot(){
+  let go=0,last='';const T0=Date.now(),wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const show=(t,s)=>{if(go)return;const a=document.getElementById('app');if(!a)return;
+    const btn=Date.now()-T0>15000,key=t+s+btn;if(key===last)return;last=key;
+    a.innerHTML='<div class="ld" role="status"><div class="spn"></div><b>'+t+'</b><small>'+s+'</small>'+(btn?'<div style="display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap"><button onclick="location.reload()">🔄 إعادة المحاولة</button><button class="ghost" onclick="window.__bootGo()">⏭️ كمّل من غير اتصال</button></div>':'')+'</div>'};
+  window.__bootGo=()=>{if(go)return;go=1;restore();render();DB.listen()};
+  (async()=>{
+    show('بيحمّل…','بنجهّز كل حاجة، استنى لحظات');
+    await DB.init();
+    while(!go){
+      if(OFFLINE){show('مفيش اتصال بالسيرفر دلوقتي 📴','بنحاول تاني تلقائياً…');await wait(3000);await DB.init();continue}
+      if(BC_ONLINE){window.__bootGo();return}
+      show('بيتّصل بالسيرفر…','لحظات');await wait(400);
+    }
+  })();
+})();
 </script>
 </body>
 </html>
