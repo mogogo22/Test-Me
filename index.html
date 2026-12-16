@@ -629,7 +629,7 @@ const DB={
   key:'quizsys_v1',
   async init(){try{if(navigator.onLine===false)throw new Error('offline');const r=firebase.database().ref('quiz'),v=(await Promise.race([r.get(),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),20000))])).val();
     if(!v){D=this.seed();await r.set(D);return}
-    D={users:v.users||{},sessions:v.sessions||[],questions:v.questions||[],challenges:v.challenges||[],snips:v.snips||[],donreq:v.donreq||{}};
+    D={users:v.users||{},sessions:v.sessions||[],questions:v.questions||[],challenges:v.challenges||[],snips:v.snips||[],donreq:v.donreq||{},pend:v.pend||{},rej:v.rej||{}};
     Object.values(D.users).forEach(u=>{u.answers=u.answers||{};u.done=u.done||{}});obxApply(D);OFFLINE=false;cacheSave()}
     catch(e){const c=lsGet(CACHE_KEY,null);if(c&&c.users){D=c;obxApply(D);if(!OFFLINE)toast('📴 شغّال أوفلاين من آخر نسخة محفوظة على الجهاز');OFFLINE=true}else alert('تعذر الاتصال بقاعدة البيانات. راجع firebaseConfig والـ Rules.')}},
    save(p){DB.saving=true;setTimeout(()=>DB.saving=false,100);const pr=[];try{if(!S.user||!D.users[S.user])return;const db=firebase.database(),u=D.users[S.user];
@@ -637,7 +637,7 @@ const DB={
     if(p){const o={},un=S.user;obxAdd(un,p);for(const k in p)o['quiz/users/'+un+'/'+k]=p[k];pr.push(db.ref().update(o).then(()=>obxDone(un,p)))}else if(!OFFLINE)pr.push(db.ref('quiz/users/'+S.user).set(u))}catch(e){pr.push(Promise.reject(e))}
     Promise.all(pr).catch(()=>toast('⚠️ مقدرتش أحفظ التغيير. اتأكد من النت وجرّب تاني.'))},
     listen(){firebase.database().ref('quiz').on('value',s=>{const v=s.val();if(!v||DB.saving)return;
-      const n={users:v.users||{},sessions:v.sessions||[],questions:v.questions||[],challenges:v.challenges||[],snips:v.snips||[],donreq:v.donreq||{}};
+      const n={users:v.users||{},sessions:v.sessions||[],questions:v.questions||[],challenges:v.challenges||[],snips:v.snips||[],donreq:v.donreq||{},pend:v.pend||{},rej:v.rej||{}};
       Object.values(n.users).forEach(u=>{u.answers=u.answers||{};u.done=u.done||{}});obxApply(n);
     if(sig(n)===sig(D))return;
     D=n;cacheSave();setTimeout(donNotify,0);if(S.user&&!D.users[S.user]){S.user=null;try{localStorage.removeItem(SESSION_KEY)}catch(e){}render();toast('حسابك اتغيّر أو اتمسح. سجّل دخول تاني.')}else if(S.user)softRender()})},
@@ -995,6 +995,25 @@ async function donSend(){
     toast('⏳ طلب التبرع اتبعت للأدمن. النقط مش هتتحوّل غير بعد موافقته')
   }catch(e){toast('⚠️ الطلب ماتبعتش: '+(e&&(e.code||e.message)),1)}
   DON.busy=false}
+  function pendCard(){
+  const L=Object.entries(D.pend||{}).filter(([k,r])=>r&&r.pw&&!D.users[k]).sort((a,b)=>(a[1].at||0)-(b[1].at||0));
+  if(!L.length)return '';
+  return '<div class="card" style="border-color:#2f8fe0"><h3>🆕 طلبات إنشاء حسابات مستنية ('+L.length+')</h3>'+L.map(([k,r])=>'<div class="check row" style="flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:220px"><b>'+esc(k)+'</b><div class="mute" style="font-size:12px">'+new Date(r.at||0).toLocaleString('ar-EG')+'</div></div><button class="sm" style="background:var(--ok);color:#fff" onclick="pendDecide(\''+esc(k)+'\',true)">✅ قبول</button><button class="sm" style="background:var(--bad);color:#fff" onclick="pendDecide(\''+esc(k)+'\',false)">❌ رفض</button></div>').join('')+'</div>'}
+async function pendDecide(n,ok){
+  const m=me();if(!m||!(m.teacher||isAdm()))return;
+  if(OFFLINE||navigator.onLine===false){toast('محتاج اتصال بالنت 📴',1);return}
+  try{
+    const db=firebase.database(),cur=(await db.ref('quiz/pend/'+n).get()).val();
+    if(!cur){toast('الطلب ده اتعالج قبل كده',1);return}
+    if((await db.ref('quiz/users/'+n+'/name').get()).exists()){await db.ref('quiz/pend/'+n).remove();toast('الاسم ده عنده حساب فعلًا',1);return}
+    const nu={name:n,teacher:false,mod:false,pw:cur.pw,answers:{},done:{}},o={};o['quiz/pend/'+n]=null;
+    if(ok)o['quiz/users/'+n]=nu;else o['quiz/rej/'+n]=Date.now();
+    DB.saving=true;setTimeout(()=>{DB.saving=false},100);
+    await db.ref().update(o);
+    D.pend=D.pend||{};delete D.pend[n];
+    if(ok)D.users[n]=nu;else{D.rej=D.rej||{};D.rej[n]=1}
+    toast(ok?'✅ اتوافق على حساب '+n:'❌ اترفض طلب '+n);render()
+  }catch(e){toast('فشل تنفيذ القرار',1)}}
 function donReqCard(){
   const L=Object.entries(D.donreq||{}).filter(([k,r])=>r&&!r.st).sort((a,b)=>(a[1].at||0)-(b[1].at||0));
   if(!L.length)return '';
@@ -1122,6 +1141,13 @@ async function login(){
   const lb=$('#lbtn');if(lb){lb.disabled=true;lb.textContent='بيدخّل…'}try{await DB.init()}finally{if(lb){lb.disabled=false;lb.textContent='دخول'}}
   const t=TEACHER_H.includes(await hashPw('@teacher',p)),u=D.users[n],h=await hashPw((u&&u.hn)||n,p),m=false,ad=!t&&ADM_H.includes(await hashPw('@adm',p)),sp=!t&&SUP_H.includes(await hashPw('@sup',p));
   if(OFFLINE&&(!u||t)){err(t?'المدرس لازم يكون عنده نت.':'مفيش نت دلوقتي. تقدر تدخل بحسابك الموجود بس، الحسابات الجديدة محتاجة نت.');return}
+  if(!u&&!t&&!ad&&!sp){
+    const pd=(D.pend||{})[n];
+    if((D.rej||{})[n]){try{await firebase.database().ref('quiz/rej/'+n).remove()}catch(e){}delete D.rej[n];err('❌ طلب إنشاء الحساب ده اترفض. لو دخلت تاني هيتبعت طلب جديد.');return}
+    if(pd){err(pd.pw===h?'⏳ طلب حسابك لسه مستني موافقة الأدمن أو المدرس. جرّب تاني بعد شوية.':'اسم المستخدم أو كلمة السر غلط.');return}
+    try{await firebase.database().ref('quiz/pend/'+n).set({name:n,pw:h,at:Date.now()})}catch(e){err('معرفتش أبعت الطلب. جرّب تاني.');return}
+    D.pend=D.pend||{};D.pend[n]={name:n,pw:h,at:Date.now()};
+    err('⏳ طلب إنشاء حسابك اتبعت. لازم الأدمن أو المدرس يوافق، وبعدها تدخل عادي.');return}
   if(!u)D.users[n]={name:n,teacher:t,mod:m,pw:h,answers:{},done:{}};
   else if(u.teacher!==t){err('اسم المستخدم أو كلمة السر غلط.');return}
   else if(!u.pw)u.pw=h;
@@ -1225,7 +1251,7 @@ function studentView(){
   const u=me(),p=pts(u),lv=level(p),inLv=p%XP_LEVEL,T=tier(lv),N=tier(lv+1);
   const tabs=[['quiz','الأسئلة'],['lab','تمرين كود'],['snip','كودات'],['pg','🧪 المحرر'],['board','الترتيب'],['rep','تقريري'],['learn','🎮 تعلّم'],['game','🏆 بطولة'],['chat','💬 الجروبات'+chBadgeTxt()]].concat(Object.values(EX).some(e=>e.pub)?[['xres','📊 نتايج الامتحان']]:[]).concat(isMod()?[['m-q','🛡️ إدارة الأسئلة']]:[]).concat(isAdm()?[['a-s','👑 إدارة الطلاب'],['a-c','📂 حلول الطلاب'],['a-q','➕ أسئلة']]:[]).concat(isQA()&&!isAdm()?[['a-q','➕ أسئلة']]:[]).concat(hasP('s')?[['a-k','📋 إضافة كودات']]:[]).concat(hasP('c')?[['a-x','💻 إضافة تمارين كود']]:[]).concat(hasP('r')?[['a-r','✅ مراجعة']]:[]).concat(isSup()?[['a-p','🔐 الصلاحيات']]:[]);
   return hdr(`<span class="av g${T.g}" style="--c:${T.c};--c2:${T.c2}">${esc(u.name.slice(0,1).toUpperCase())}</span><div class="who"><span class="nm t${T.i} g${T.g}" style="--c:${T.c};--c2:${T.c2}"><b>${esc(u.name)}</b></span><span class="ttl g${T.g}" style="--c:${T.c};--c2:${T.c2}" data-o="${T.o}">${T.e} ${T.t}</span></div><span class="sp"></span>${isMod()?'<span class="chip">🛡️ مساعد</span>':''}<span class="chip">المستوى ${lv}</span><span class="chip"><b class="cnt" data-k="pts" data-n="${p}">${p}</b> نقطة</span>`)+
-  `<div class="tip" id="tip">${esc(tipFor())}</div>${isAdm()?donReqCard()+bcCard()+shCard():''}
+  `<div class="tip" id="tip">${esc(tipFor())}</div>${isAdm()?pendCard()+donReqCard()+bcCard()+shCard():''}
   <div class="card"><div class="row"><span class="mute">التقدم للمستوى ${lv+1}${N.i!==T.i?' — لقب «'+N.t+'» بيستناك':''}</span><div class="sp"></div><span class="mute">${inLv}/${XP_LEVEL}</span><button class="ghost sm" onclick="donOpen()">🎁 تبرع بنقط</button><button class="ghost sm" onclick="donTop()">🏆 أكتر المتبرعين</button>${isAdm()?'<button class="ghost sm" onclick="bulkOpen()">⚡ نقط للكل</button>':''}</div><div class="bar"><b style="width:${inLv/XP_LEVEL*100}%"></b></div></div>${dailyCard()}
   ${tabsHtml(tabs)}`+
   ({quiz:quizView,lab:labView,snip:snipView,pg:pgView,xres:exResView,'m-q':mQ,'a-s':aS,'a-c':tA,'a-q':aQ,'a-k':aK,'a-x':aX,'a-p':aP,'a-r':tV,board:boardView,rep:repView,learn:learnView,game:tqView,chat:chatView}[S.tab])();
@@ -2333,7 +2359,7 @@ function aiCopyCode(n){navigator.clipboard.writeText(AI.codes[n]||'').then(()=>t
   new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});fix()})();
 function teacherView(){
   const tabs=[['t-q','أسئلة'],['t-c','تمارين كود'],['t-v','مراجعة'+(pc()?' ('+pc()+')':'')],['t-s','كودات'],['t-pg','🧪 المحرر'],['t-r','النتائج'],['t-a','📂 حلول الطلاب'],['t-x','📝 الامتحانات'],['t-ai','🤖 مساعد الشرح'],['t-an','📊 تحليل الفصل'],['t-g','💬 الجروبات'+chBadgeTxt()]];
-  return hdr(`<span class="chip">لوحة المدرس</span><button class="ghost sm" onclick="bulkOpen()">⚡ نقط للكل</button><span class="chip" id="bcCnt">${bcCountText()}</span>`)+bcCard()+shCard()+`<div class="card"><h3>الشرح الحالي</h3><div class="row"><select style="flex:1;min-width:200px" onchange="S.tsid=this.value;render()">${D.sessions.map(s=>`<option value="${s.id}" ${s.id===S.tsid?'selected':''}>${esc(s.section)} - ${esc(s.title)}</option>`).join('')}</select><button class="ghost" onclick="$('#ns').style.display='block'">+ شرح جديد</button><button class="ghost" onclick="editSess()">✏️ تعديل الاسم</button><button class="del" onclick="delSess()">حذف الشرح</button></div>
+  return hdr(`<span class="chip">لوحة المدرس</span><button class="ghost sm" onclick="bulkOpen()">⚡ نقط للكل</button><span class="chip" id="bcCnt">${bcCountText()}</span>`)+pendCard()+bcCard()+shCard()+`<div class="card"><h3>الشرح الحالي</h3><div class="row"><select style="flex:1;min-width:200px" onchange="S.tsid=this.value;render()">${D.sessions.map(s=>`<option value="${s.id}" ${s.id===S.tsid?'selected':''}>${esc(s.section)} - ${esc(s.title)}</option>`).join('')}</select><button class="ghost" onclick="$('#ns').style.display='block'">+ شرح جديد</button><button class="ghost" onclick="editSess()">✏️ تعديل الاسم</button><button class="del" onclick="delSess()">حذف الشرح</button></div>
   <div id="ns" style="display:none;margin-top:10px" class="grid2"><div><label>اسم القسم</label><input id="nsec" list="secs" placeholder="مثال: أساسيات Java"><datalist id="secs">${sections().map(s=>`<option value="${esc(s)}">`).join('')}</datalist></div><div><label>عنوان الشرح</label><input id="nti" placeholder="مثال: الحلقات التكرارية"></div><button onclick="addSess()">حفظ الشرح</button></div></div>
     ${tabsHtml(tabs)}`+
   ({'t-q':tQ,'t-c':tC,'t-v':tV,'t-s':tS,'t-pg':pgView,'t-r':tR,'t-a':tA,'t-x':tX,'t-ai':aiView,'t-an':tAn,'t-g':chatView}[S.tab])();
