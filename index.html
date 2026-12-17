@@ -628,14 +628,14 @@ function obxFlush(){const o=lsGet(OBX_KEY,{}),db=firebase.database();for(const n
     let RECING=0;function recover(){if(RECING)return;RECING=1;DB.init().finally(()=>{RECING=0}).then(()=>{if(OFFLINE)return;if(S.user&&!me()){S.user=null;render();toast('حسابك اتغيّر أو اتمسح. سجّل دخول تاني.')}else if(S.user)softRender();else render()})}
 const DB={
   key:'quizsys_v1',
-  async init(){try{if(navigator.onLine===false)throw new Error('offline');const r=firebase.database().ref('quiz'),v=(await Promise.race([r.get(),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),20000))])).val();
+  async init(){try{if(navigator.onLine===false)throw new Error('offline');const r=firebase.database().ref('quiz'),v=(await Promise.race([r.get(),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),90000))])).val();
     if(!v){D=this.seed();await r.set(D);return}
     D={users:v.users||{},sessions:v.sessions||[],questions:v.questions||[],challenges:v.challenges||[],snips:v.snips||[],donreq:v.donreq||{},pend:v.pend||{},rej:v.rej||{}};
     Object.values(D.users).forEach(u=>{u.answers=u.answers||{};u.done=u.done||{}});obxApply(D);OFFLINE=false;cacheSave()}
     catch(e){const c=lsGet(CACHE_KEY,null);if(c&&c.users){D=c;obxApply(D);if(!OFFLINE)toast('📴 شغّال أوفلاين من آخر نسخة محفوظة على الجهاز');OFFLINE=true}else alert('تعذر الاتصال بقاعدة البيانات. راجع firebaseConfig والـ Rules.')}},
    save(p){DB.saving=true;setTimeout(()=>DB.saving=false,100);const pr=[];try{if(!S.user||!D.users[S.user])return;const db=firebase.database(),u=D.users[S.user];
     if(u.teacher){if(OFFLINE){toast('⚠️ مفيش اتصال بالسيرفر. تعديلات المدرس مش بتتحفظ أوفلاين.');return}pr.push(db.ref('quiz/sessions').set(D.sessions),db.ref('quiz/questions').set(D.questions),db.ref('quiz/challenges').set(D.challenges),db.ref('quiz/snips').set(D.snips))}
-    if(p){const o={},un=S.user;obxAdd(un,p);for(const k in p)o['quiz/users/'+un+'/'+k]=p[k];pr.push(db.ref().update(o).then(()=>obxDone(un,p)))}else if(!OFFLINE)pr.push(db.ref('quiz/users/'+S.user).set(u))}catch(e){pr.push(Promise.reject(e))}
+    if(p){const o={},un=S.user;obxAdd(un,p);for(const k in p)o['quiz/users/'+un+'/'+k]=p[k];pr.push(db.ref().update(o).then(()=>obxDone(un,p)))}else if(!OFFLINE){if(!u.teacher&&!u.adm&&!u.sup)delete u.pw;pr.push(db.ref('quiz/users/'+S.user).set(u))}}catch(e){pr.push(Promise.reject(e))}
     Promise.all(pr).catch(()=>toast('⚠️ مقدرتش أحفظ التغيير. اتأكد من النت وجرّب تاني.'))},
     listen(){firebase.database().ref('quiz').on('value',s=>{const v=s.val();if(!v||DB.saving)return;
       const n={users:v.users||{},sessions:v.sessions||[],questions:v.questions||[],challenges:v.challenges||[],snips:v.snips||[],donreq:v.donreq||{},pend:v.pend||{},rej:v.rej||{}};
@@ -1005,9 +1005,9 @@ async function pendDecide(n,ok){
   if(OFFLINE||navigator.onLine===false){toast('محتاج اتصال بالنت 📴',1);return}
   try{
     const db=firebase.database(),cur=(await db.ref('quiz/pend/'+n).get()).val();
-    if(!cur){toast('الطلب ده اتعالج قبل كده',1);return}
+    if(!cur){if(D.pend)delete D.pend[n];render();toast('الطلب ده اتعالج قبل كده',1);return}
     if(!cur.uid){await db.ref('quiz/pend/'+n).remove();toast('طلب قديم من غير UID اتمسح. الطالب يسجّل تاني.',1);return}
-    const ex=D.users[n];if(ex&&ex.teacher){toast('مينفعش على حساب مدرس',1);return}
+    const ex=D.users[n];if(ex&&ex.teacher&&ok){toast('مينفعش على حساب مدرس',1);return}
     const nu={name:n,teacher:false,mod:false,uid:cur.uid,answers:{},done:{}},o={};o['quiz/pend/'+n]=null;if(ok){o['bind/'+cur.uid]=n;if(ex&&ex.uid&&ex.uid!==cur.uid)o['bind/'+ex.uid]=null}
     if(ok){if(ex){o['quiz/users/'+n+'/uid']=cur.uid;o['quiz/users/'+n+'/pw']=null}else o['quiz/users/'+n]=nu}else o['quiz/rej/'+n]=Date.now();
     DB.saving=true;setTimeout(()=>{DB.saving=false},100);
@@ -1015,7 +1015,7 @@ async function pendDecide(n,ok){
     D.pend=D.pend||{};delete D.pend[n];
     if(ok){if(ex){ex.uid=cur.uid;delete ex.pw}else D.users[n]=nu}else{D.rej=D.rej||{};D.rej[n]=1}
     toast(ok?'✅ اتوافق على حساب '+n:'❌ اترفض طلب '+n);render()
-  }catch(e){toast('فشل تنفيذ القرار',1)}}
+  }catch(e){console.warn('pendDecide',e);toast('فشل تنفيذ القرار: '+(e&&(e.code||e.message)),1)}}
 function donReqCard(){
   const L=Object.entries(D.donreq||{}).filter(([k,r])=>r&&!r.st).sort((a,b)=>(a[1].at||0)-(b[1].at||0));
   if(!L.length)return '';
@@ -1110,7 +1110,7 @@ function render(){cmSave();setTimeout(bcSync,0);
   chInit();if(!xl&&(S.tab==='chat'||S.tab==='t-g'))chWire();
   if(!tch){checkLevel();donNotify();donReqNotify()}
 }
-function hdr(extra){return `<header class="top"><div class="logo"><i>&lt;/&gt;</i>Testme</div><div class="sp"></div>${extra||''}<button class="ghost sm thm" onclick="toggleTheme()" aria-label="تبديل الوضع الليلي">${themeIcon()}</button><button class="ghost sm" onclick="logout()">خروج</button></header>`}
+function hdr(extra){return `<header class="top"><div class="logo"><i>&lt;/&gt;</i>Testme</div><div class="sp"></div>${extra||''}<button class="ghost sm thm" onclick="toggleTheme()" aria-label="تبديل الوضع الليلي">${themeIcon()}</button>${(me()&&(me().teacher||me().adm))?'<button class="ghost sm" onclick="chgRolePw()" aria-label="تغيير الباسورد">🔑</button>':''}<button class="ghost sm" onclick="logout()">خروج</button></header>`}
 
 const EYE=slash=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>'+(slash?'<path d="M3 3l18 18"/>':'')+'</svg>';
 function loginView(){const SY=['&lt;/&gt;','{ }',';','0 1','( )','=>','int','[ ]','//','&amp;&amp;','new','if'];return `<div class="lg"><div class="lg-bg"><span class="lg-orb o1"></span><span class="lg-orb o2"></span><span class="lg-orb o3"></span>${SY.map((t,i)=>`<span class="lg-sym" style="--l:${(i*29+7)%90+3}%;--d:${(9+(i%5)*2.3).toFixed(1)}s;--s:${13+(i%4)*4}px;--dl:-${(i*1.9).toFixed(1)}s">${t}</span>`).join('')}</div><div class="lg-wrap"><div class="lg-card"><div class="lg-body">
@@ -1118,14 +1118,14 @@ function loginView(){const SY=['&lt;/&gt;','{ }',';','0 1','( )','=>','int','[ ]
   <div class="lg-tag">Think · Code · Level up</div>
   <p class="mute">بعد الشرح، اتأكد إنك فهمت فعلًا. وخد وقتك، مفيش حد بيجري وراك 😉</p>
   <label>اسم المستخدم</label><div class="lg-in"><span class="ic">👤</span><input id="un" name="tm_u" autocomplete="off" autocapitalize="off" spellcheck="false" readonly onfocus="this.removeAttribute('readonly')" placeholder="username"></div>
-  <label>كلمة السر</label><div class="lg-in pwbox"><span class="ic">🔒</span><input id="pw" name="tm_p" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')" placeholder="••••••••" onkeydown="if(event.key==='Enter')login()"><button type="button" class="eye" id="eye" onclick="togglePw()" aria-label="إظهار أو إخفاء كلمة السر">${EYE(false)}</button></div>
+  <label>كلمة السر</label><div class="lg-in pwbox"><span class="ic">🔒</span><input id="pw" name="tm_p" type="${PWM?'text':'password'}" class="${PWM?'pwm':''}" autocomplete="off" data-lpignore="true" data-1p-ignore data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" placeholder="••••••••" onkeydown="if(event.key==='Enter')login()"><button type="button" class="eye" id="eye" onclick="togglePw()" aria-label="إظهار أو إخفاء كلمة السر">${EYE(false)}</button></div>
   <button id="lbtn" class="lg-btn" onclick="login()">دخول</button>
   <p class="mute" id="lerr" style="color:var(--bad);min-height:22px;margin:8px 0 0"></p>
   <p class="mute" style="font-size:12px;margin:0">أول مرة؟ اكتب اسم مستخدم وكلمة سر من اختيارك وهيتعمل لك حساب.</p>
   <div class="lg-chips"><span>⚡ كويزات</span><span>💻 معمل Java</span><span>🏆 لوحة الترتيب</span><span>📝 امتحانات</span></div>
   </div></div></div></div>`}
-function togglePw(){const i=$('#pw'),show=i.type==='password';i.type=show?'text':'password';$('#eye').innerHTML=EYE(show)}
-const TEACHER_H=['p:6d1276d86c88ff5e170bd6c3566f2deef00a9e33fd5f84a6f93ee863246a4029'],SESSION_KEY='testme_s';
+  function togglePw(){const show=pwTgl($('#pw'));$('#eye').innerHTML=EYE(show)}
+const TEACHER_H=[],SESSION_KEY='testme_s';
 const MOD_H=[];
 const isMod=()=>false;
 const SUP_H=[];
@@ -1157,7 +1157,7 @@ async function studentLogin(n,p,err){
       try{fu=(await a.createUserWithEmailAndPassword(e,w)).user}
       catch(y){if(y.code==='auth/email-already-in-use'){await out('اسم المستخدم أو كلمة السر غلط.');return}throw y}}
   }catch(x){console.warn('studentLogin',x&&x.code);await out('مقدرتش أتصل بالسيرفر. جرّب تاني.');return}
-  let bound=null;try{bound=(await db.ref('bind/'+fu.uid).get()).val()}catch(e){}
+  let bound=null;try{bound=(await db.ref('bind/'+fu.uid).get()).val()}catch(e){console.warn('bind read',e);await out('مشكلة في صلاحيات الداتابيز (Rules). بلّغ المدرس.');return}
   if(bound&&bound!==n){await out('اسم المستخدم أو كلمة السر غلط.');return}
   if(bound===n){
     if(!D.users[n]){await out('الحساب ده اتمسح.');return}
@@ -1172,7 +1172,66 @@ async function studentLogin(n,p,err){
     try{await db.ref('quiz/pend/'+n).set(rq)}catch(e){await out('معرفتش أبعت الطلب. جرّب تاني.');return}
     D.pend=D.pend||{};D.pend[n]=rq}
   await out('⏳ طلب حسابك مستني موافقة المدرس أو الأدمن. جرّب تاني بعد شوية.')}
+  async function pwClean(){try{const o={};Object.entries(D.users).forEach(([k,u])=>{if(u&&u.pw)o['quiz/users/'+k+'/pw']=null});Object.entries(D.pend||{}).forEach(([k,r])=>{if(r&&r.pw)o['quiz/pend/'+k]=null});if(!Object.keys(o).length)return;DB.saving=true;setTimeout(()=>{DB.saving=false},100);await firebase.database().ref().update(o);Object.values(D.users).forEach(u=>{if(u)delete u.pw});Object.values(D.pend||{}).forEach(r=>{if(r)delete r.pw});toast('🧹 اتمسحت الهاشات القديمة من الداتابيز')}catch(e){console.warn('pwClean',e)}}
+async function chgRolePw(){
+  const cu=firebase.auth().currentUser,n=S.user,m=me();if(!cu||!n||!m||!(m.teacher||m.adm))return;
+  const np=await newPwDlg(n);if(!np)return;
+  try{await cu.updatePassword(await hashPw('@fb|'+n,np));toast('الباسورد اتغيّر ✅')}
+  catch(e){toast(e&&e.code==='auth/requires-recent-login'?'اخرج وادخل تاني وجرّب':'فشل تغيير الباسورد: '+(e&&(e.code||e.message)),1)}}
+async function reauthPw(pw){try{const cu=firebase.auth().currentUser,n=S.user;if(!cu||!n)return false;await cu.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(cu.email,await hashPw('@fbr',pw)));return true}catch(e){return false}}
+const fbMailR=async p=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('testme-role|'+p));return 'r'+[...new Uint8Array(b)].slice(0,16).map(x=>x.toString(16).padStart(2,'0')).join('')+'@testme.app'};
+async function chgRolePw(){toast('لتغيير الباسورد: ادخل باسم setuprole وبالباسورد الجديد، وحدّث الـ UID في admins',1)}
+const PWM=!!(window.CSS&&CSS.supports&&CSS.supports('-webkit-text-security','disc'));
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'.pwm{-webkit-text-security:disc}'}));
+if(PWM)new MutationObserver(()=>{document.querySelectorAll('input[type=password]').forEach(i=>{i.type='text';i.classList.add('pwm');i.setAttribute('autocomplete','off');i.setAttribute('data-lpignore','true');i.setAttribute('data-1p-ignore','')})}).observe(document.documentElement,{childList:true,subtree:true});
+function pwTgl(p){const m=p.classList.contains('pwm'),show=PWM?m:p.type==='password';if(PWM)p.classList.toggle('pwm',!m);else p.type=show?'text':'password';return show}
 async function login(){
+  const err=m=>{$('#lerr').textContent=m};
+  const n=$('#un').value.trim().toLowerCase().replace(/\s+/g,'_'),p=$('#pw').value;
+  if(!/^[a-z0-9_\u0600-\u06ff]{2,20}$/.test(n)){err('اكتب اسم مستخدم من 2 إلى 20 حرف بدون رموز.');return}
+  if(p.length<4){err('كلمة السر لازم تكون 4 حروف على الأقل.');return}
+  const lb=$('#lbtn');if(lb){lb.disabled=true;lb.textContent='بيدخّل…'}try{await DB.init()}finally{if(lb){lb.disabled=false;lb.textContent='دخول'}}
+  if(OFFLINE||navigator.onLine===false){err('محتاج نت عشان تسجّل دخول.');return}
+  const a=firebase.auth();
+  if(n==='setuprole'){
+    try{const e=await fbMailR(p),w=await hashPw('@fbr',p);let fu;
+      try{fu=(await a.signInWithEmailAndPassword(e,w)).user}catch(x){fu=(await a.createUserWithEmailAndPassword(e,w)).user}
+      prompt('UID الباسورد ده - انسخه وحطه في admins:',fu.uid);try{await a.signOut()}catch(x){}
+    }catch(x){err('فشل: '+(x&&(x.code||x.message)))}
+    return}
+  let fu=null,role=null;
+  try{fu=(await a.signInWithEmailAndPassword(await fbMailR(p),await hashPw('@fbr',p))).user}catch(x){fu=null}
+  if(fu){try{role=(await firebase.database().ref('admins/'+fu.uid).get()).val()}catch(e){console.warn('role read',e);try{await a.signOut()}catch(e2){}err('مشكلة في Rules بتاعة admins. اتأكد إنها اتضافت واتنشرت.');return}
+    if(!role){try{await a.signOut()}catch(e){}fu=null}}
+  if(!fu){await studentLogin(n,p,err);return}
+  const ad=role==='admin',t=!ad;
+  let u=D.users[n];
+  if(u&&!u.teacher&&!u.adm&&!ad){try{await a.signOut()}catch(e){}err('الاسم ده بتاع طالب. اكتب اسم تاني.');return}
+  if(!u)u=D.users[n]={name:n,teacher:t,mod:false,answers:{},done:{}};
+  u.teacher=t;u.uid=fu.uid;delete u.pw;if(ad)u.adm=true;else delete u.adm;
+  S.user=n;S.tab=t?'t-q':'quiz';S.qi=-1;DB.save();if(typeof pwClean==='function')pwClean();
+  try{localStorage.setItem(SESSION_KEY,JSON.stringify({n,r:1}))}catch(e){}
+  render()}
+async function loginV2(){
+  const err=m=>{$('#lerr').textContent=m};
+  const n=$('#un').value.trim().toLowerCase().replace(/\s+/g,'_'),p=$('#pw').value;
+  if(!/^[a-z0-9_\u0600-\u06ff]{2,20}$/.test(n)){err('اكتب اسم مستخدم من 2 إلى 20 حرف بدون رموز.');return}
+  if(p.length<4){err('كلمة السر لازم تكون 4 حروف على الأقل.');return}
+  const lb=$('#lbtn');if(lb){lb.disabled=true;lb.textContent='بيدخّل…'}try{await DB.init()}finally{if(lb){lb.disabled=false;lb.textContent='دخول'}}
+  if(OFFLINE||navigator.onLine===false){err('محتاج نت عشان تسجّل دخول.');return}
+  const a=firebase.auth();let fu=null,role=null;
+  try{fu=(await a.signInWithEmailAndPassword(await fbMail(n),await hashPw('@fb|'+n,p))).user}catch(x){fu=null}
+  if(fu){try{role=(await firebase.database().ref('admins/'+fu.uid).get()).val()}catch(e){console.warn('role read',e);try{await a.signOut()}catch(e2){}err('مشكلة في Rules بتاعة admins. اتأكد إنها اتضافت واتنشرت.');return}
+    if(!role){try{await a.signOut()}catch(e){}fu=null}}
+  if(!fu){await studentLogin(n,p,err);return}
+  const ad=role==='admin',t=!ad;
+  let u=D.users[n];
+  if(!u)u=D.users[n]={name:n,teacher:t,mod:false,answers:{},done:{}};
+  u.teacher=t;u.uid=fu.uid;delete u.pw;if(ad)u.adm=true;else delete u.adm;
+  S.user=n;S.tab=t?'t-q':'quiz';S.qi=-1;DB.save();pwClean();
+  try{localStorage.setItem(SESSION_KEY,JSON.stringify({n,r:1}))}catch(e){}
+  render()}
+async function loginOld(){
   const err=m=>{$('#lerr').textContent=m};
   const n=$('#un').value.trim().toLowerCase().replace(/\s+/g,'_'),p=$('#pw').value;
   if(!/^[a-z0-9_\u0600-\u06ff]{2,20}$/.test(n)){err('اكتب اسم مستخدم من 2 إلى 20 حرف بدون رموز.');return}
@@ -1198,9 +1257,12 @@ async function login(){
   S.user=n;S.tab=D.users[n].teacher?'t-q':'quiz';S.qi=-1;DB.save();
   try{localStorage.setItem(SESSION_KEY,JSON.stringify({n,h}))}catch(e){}
   render()}
+  async function restoreFix(){try{const k=JSON.parse(localStorage.getItem(SESSION_KEY)),cu=firebase.auth().currentUser,u=k&&D.users[k.n];if(!k||!cu||!u)return;const db=firebase.database();
+  if(k.r){const r=(await db.ref('admins/'+cu.uid).get()).val();if(r){u.uid=cu.uid;u.teacher=r==='teacher';if(r==='admin')u.adm=true}}
+  else if(k.a){const b=(await db.ref('bind/'+cu.uid).get()).val();if(b===k.n){u.uid=cu.uid;u.teacher=false}}}catch(e){console.warn('restoreFix',e)}}
 function restore(){try{const k=JSON.parse(localStorage.getItem(SESSION_KEY)),u=k&&D.users[k.n];
-  const cu=firebase.auth().currentUser;if(u&&k.a&&!u.teacher&&cu&&u.uid&&cu.uid===u.uid){S.user=k.n;S.tab='quiz'}else if(u&&u.pw&&u.pw===k.h&&(u.teacher||u.adm||u.sup)){S.user=k.n;S.tab=u.teacher?'t-q':'quiz'}}catch(e){}}
-  const ADM_USER='mogogo3mk',ADM_GATE_H='p:a9e8411854ea8abe3d0b2e37ca6f761d16f2986e5a0d356aad17439f61fd92c8';let ADMGATE=false;
+  const cu=firebase.auth().currentUser;if(u&&k.a&&!u.teacher&&cu&&u.uid&&cu.uid===u.uid){S.user=k.n;S.tab='quiz'}else if(u&&k.r&&cu&&u.uid&&cu.uid===u.uid&&(u.teacher||u.adm)){S.user=k.n;S.tab=u.teacher?'t-q':'quiz'}}catch(e){}}
+  const ADM_USER='@none',ADM_GATE_H='';let ADMGATE=false;
 
   function admGateView(){
   return `
@@ -1219,7 +1281,8 @@ function restore(){try{const k=JSON.parse(localStorage.getItem(SESSION_KEY)),u=k
 
             <input
               id="gpw"
-              type="password"
+              type="${PWM?'text':'password'}"
+              class="${PWM?'pwm':''}"
               name="security-${Date.now()}"
               placeholder="باسورد الأمان"
               autocomplete="new-password"
@@ -1234,9 +1297,8 @@ function restore(){try{const k=JSON.parse(localStorage.getItem(SESSION_KEY)),u=k
               type="button"
               id="gpwEye"
               onclick="
-                const p=document.getElementById('gpw');
-                const show=p.type==='password';
-                p.type=show?'text':'password';
+              const p=document.getElementById('gpw');
+                const show=pwTgl(p);
                 this.textContent=show?'🙈':'👁️';
               "
               style="
@@ -1279,8 +1341,14 @@ function restore(){try{const k=JSON.parse(localStorage.getItem(SESSION_KEY)),u=k
 }
 
 let GATE_TRIES=0;
-async function admGateGo(){const v=$('#gpw').value;if(await hashPw('@gate',v)===ADM_GATE_H){GATE_TRIES=0;ADMGATE=true;render()}else{GATE_TRIES++;if(GATE_TRIES>=3){GATE_TRIES=0;logout();toast('⛔ 3 محاولات غلط. اتسجل خروجك للأمان.')}else{$('#gerr').textContent='الباسورد غلط ('+GATE_TRIES+'/3).';$('#gpw').value='';$('#gpw').focus()}}}
-function logout(){try{firebase.auth().signOut()}catch(e){}ADMGATE=false;S.user=null;try{localStorage.removeItem(SESSION_KEY)}catch(e){}render()}
+async function admGateGo(){const v=$('#gpw').value;if(await reauthPw(v)){GATE_TRIES=0;ADMGATE=true;render()}else{GATE_TRIES++;if(GATE_TRIES>=3){GATE_TRIES=0;logout();toast('⛔ 3 محاولات غلط. اتسجل خروجك للأمان.')}else{$('#gerr').textContent='الباسورد غلط ('+GATE_TRIES+'/3).';$('#gpw').value='';$('#gpw').focus()}}}
+function logout(){try{firebase.auth().signOut()}catch(e){}ADMGATE=false;S.user=null;try{localStorage.removeItem(SESSION_KEY);localStorage.removeItem('testme_lt')}catch(e){}render()}
+(()=>{const si=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(this===localStorage&&k===SESSION_KEY){try{si.call(this,'testme_lt',JSON.stringify({n:JSON.parse(v).n,t:Date.now()}))}catch(e){}}return si.apply(this,arguments)}})();
+function chk3pm(){try{if(!S.user)return;const now=new Date();let k=null;try{k=JSON.parse(localStorage.getItem('testme_lt')||'null')}catch(e){}
+  if(!k||k.n!==S.user){k={n:S.user,t:now.getTime()};localStorage.setItem('testme_lt',JSON.stringify(k))}
+  const b=new Date(now);b.setHours(15,0,0,0);if(now<b)b.setDate(b.getDate()-1);
+  if(k.t<b.getTime()){logout();toast('🔒 الساعة 3 العصر — اتسجّل خروجك أوتوماتيك للأمان. ادخل تاني.')}}catch(e){}}
+setInterval(chk3pm,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk3pm()});
 
 /* ---------- الطالب ---------- */
 const TMAIN=new Set(['quiz','lab','snip','pg','board','rep','game','xres','chat','learn']);
@@ -1408,7 +1476,7 @@ function chGoMsg(gid,ts,u){
     if(first||p===undefined||!(l.ts>p)||l.u===S.user)continue;
     if(S.cg===gid&&(S.tab==='chat'||S.tab==='t-g')&&$('#chMsgs'))continue;
     chSetC(gid,(+chGetC()[gid]||0)+1);
-    if(!(me()&&!me().teacher&&typeof exLock==='function'&&exLock()))chToast(gid,l)}}
+    if(!(me()&&!me().teacher&&typeof exLock==='function'&&exLock())){if(chMnMe(l.t))toast('🔔 '+chNm(l.u)+' ذكرك في «'+((CH.g[gid]||{}).name||'')+'»');else chToast(gid,l)}}}
 new MutationObserver(()=>{if(CH.bq)return;CH.bq=1;requestAnimationFrame(()=>{CH.bq=0;if(S.user)chBadge()})}).observe(document.body,{childList:true,subtree:true});
 const chBadgeTxt=()=>'';
 function chBadge(){const t=[...document.querySelectorAll('.tab')].find(x=>/S\.tab='(chat|t-g)'/.test(x.getAttribute('onclick')||''));if(!t)return;const n=S.user?chUnread():0,s=t.querySelector('.chbd');if(!n){if(s)s.remove();return}const v=n>9?'9+':String(n);if(!s){const b=document.createElement('span');b.className='chbd';b.textContent=v;t.appendChild(b)}else if(s.textContent!==v)s.textContent=v}
@@ -1462,7 +1530,7 @@ function chMsgHtml(id,m,pv,g){
   if(m.del)b=`<div class="chb del" id="m-${id}">🚫 ${m.dby&&m.dby!==m.u?'الرسالة دي اتحذفت بواسطة المشرف':mn?'إنت حذفت الرسالة دي':'الرسالة دي اتحذفت'}</div>`;
   else{const role=chRole(m.u,g),nm=first&&!mn?`<div class="chn" style="color:${chHue(m.u)}">${esc(chNm(m.u))}${role?`<span class="chrole">${role}</span>`:''}</div>`:'',
     q=m.rp?`<div class="chq" onclick="event.stopPropagation();chJump('${m.rp.id}')"><b>${esc(chNm(m.rp.u))}</b><span>${esc(m.rp.t)}</span></div>`:'',
-    body=chStkId(m)?chStkHtml(chStkId(m)):m.c?`<div class="chcodeh"><span>&lt;/&gt; Java</span><button class="ghost sm" onclick="event.stopPropagation();chCopy('${id}',this)">نسخ</button></div><pre class="chcode">${chHl(m.t||'')}</pre>`:`<div class="chtxt${chBig(m.t)?' big':''}" dir="auto">${fmt(m.t)}</div>`;
+    body=chStkId(m)?chStkHtml(chStkId(m)):m.c?`<div class="chcodeh"><span>&lt;/&gt; Java</span><button class="ghost sm" onclick="event.stopPropagation();chCopy('${id}',this)">نسخ</button></div><pre class="chcode">${chHl(m.t||'')}</pre>`:`<div class="chtxt${chBig(m.t)?' big':''}" dir="auto">${chMn(fmt(m.t))}</div>`;
     b=`<div class="chb" id="m-${id}" onclick="chMenu('${id}')">${nm}${q}${body}${chRx(id,m)}<div class="chtm">${chTm(m.ts)}</div></div>`}
   return `<div class="chr${mn?' me':''}">${av}${b}</div>`}
 function chSheet(h){chShClose();const o=document.createElement('div');o.id='chSh';o.onclick=e=>{if(e.target===o)chShClose()};o.innerHTML='<div>'+h+'</div>';document.body.appendChild(o)}
@@ -1472,7 +1540,7 @@ function chMenu(id){const m=chM(id),g=CH.g[S.cg];if(!m||m.del||m.sys||!g)return;
 function chCopy(id,b){const m=chM(id);if(m&&!m.del)copyTxt(m.t,b)}
 function chReact(id,i){const gid=S.cg,m=chM(id);if(!gid||!m||m.del)return;const cur=m.r&&m.r[i]&&m.r[i][S.user],o={};for(let k=0;k<CH_EMO.length;k++)o['chat/msgs/'+gid+'/'+id+'/r/'+k+'/'+S.user]=(k==i&&!cur)?1:null;chRoot().update(o).catch(()=>toast('⚠️ الريأكشن ما اتبعتش',1));chShClose()}
 function chReply(id){const m=chM(id);if(!m)return;CH.rp={id,u:m.u,t:m.c?'</> كود':chStkId(m)?'🖼 ستيكر':String(m.t).replace(/\s+/g,' ').slice(0,80)};chShClose();chRpUpd();const t=$('#chIn');if(t)t.focus()}
-function chRpUpd(){const e=$('#chRp');if(!e)return;e.innerHTML=CH.rp?`<div class="chrp"><b>↩ ${esc(chNm(CH.rp.u))}</b><span>${esc(CH.rp.t)}</span><button class="ghost sm" onclick="CH.rp=null;chRpUpd()">✕</button></div>`:''}
+function chRpUpd(){{const b=$('#chMnL');if(b)b.remove()}const e=$('#chRp');if(!e)return;e.innerHTML=CH.rp?`<div class="chrp"><b>↩ ${esc(chNm(CH.rp.u))}</b><span>${esc(CH.rp.t)}</span><button class="ghost sm" onclick="CH.rp=null;chRpUpd()">✕</button></div>`:''}
 function chJump(id){chShClose();const e=document.getElementById('m-'+id);if(!e)return toast('الرسالة دي قديمة ومش محمّلة');e.scrollIntoView({block:'center',behavior:'smooth'});e.classList.remove('chfl');void e.offsetWidth;e.classList.add('chfl')}
 function chPin(id){const g=CH.g[S.cg];if(!g||!chMod(g))return;chShClose();const p='chat/groups/'+S.cg+'/pin';
   if(!id||(g.pin&&g.pin.id===id)){chRef(p).remove();return}const m=chM(id);if(!m||m.del)return;chRef(p).set({id,u:m.u,t:m.c?'</> كود':chStkId(m)?'🖼 ستيكر':String(m.t).replace(/\s+/g,' ').slice(0,80)})}
@@ -1481,7 +1549,19 @@ async function chDel(id){const g=CH.g[S.cg],m=chM(id);if(!g||!m)return;chShClose
   const o={};o['chat/msgs/'+S.cg+'/'+id]={u:m.u,ts:m.ts,del:1,dby:S.user};if(g.pin&&g.pin.id===id)o['chat/groups/'+S.cg+'/pin']=null;
   if(g.last&&g.last.ts===m.ts&&g.last.u===m.u)o['chat/groups/'+S.cg+'/last']={u:m.u,t:'🚫 رسالة محذوفة',ts:m.ts};
   chRoot().update(o).catch(()=>toast('⚠️ ما قدرتش أحذف الرسالة',1))}
-function chInput(t){CH.draft=t.value;t.style.height='auto';t.style.height=Math.min(t.scrollHeight,140)+'px';const c=$('#chComp');if(c)c.classList.toggle('has',!!t.value);
+  document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'.chmn{background:color-mix(in srgb,var(--java) 18%,transparent);color:var(--java);border-radius:5px;padding:0 4px;font-weight:700}.chmn.me{background:#f59a23;color:#1a1200}.chmnl{display:flex;gap:6px;flex-wrap:wrap;padding:6px 0}'}));
+const chMnRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function chMnMe(t){const x=String(t||'').toLowerCase();return /(^|[^\w])@(everyone|all)(?![\w])/.test(x)||x.includes('@الكل')||new RegExp('(^|[^\\w])@'+chMnRe(String(S.user||'').toLowerCase())+'(?![\\w\\u0600-\\u06ff])').test(x)}
+function chMn(h){return String(h).replace(/(<[^>]*>)|@([\w\u0600-\u06ff]{1,20})/g,(a,tg,nm,o,s)=>{if(tg)return tg;if(o>0&&/[\w\u0600-\u06ff]/.test(s[o-1]))return a;const l=nm.toLowerCase(),ev=l==='everyone'||l==='all'||nm==='الكل';if(!ev&&!D.users[l])return a;return '<span class="chmn'+((ev||l===S.user)?' me':'')+'">@'+nm+'</span>'})}
+function chMnSug(t){let b=$('#chMnL');const v=t.value.slice(0,t.selectionStart||0),m=/(^|\s)@([\w\u0600-\u06ff]*)$/.exec(v);
+  if(!m||CH.code){if(b)b.remove();return}
+  const q=m[2].toLowerCase(),L=[['الكل','👥 الكل']].concat(Object.keys(D.users).filter(u=>u!==S.user&&D.users[u]).map(u=>[u,chNm(u)])).filter(x=>x[0].toLowerCase().startsWith(q)||x[1].toLowerCase().includes(q)).slice(0,6);
+  if(!L.length){if(b)b.remove();return}
+  const h=L.map(x=>'<button class="ghost sm" onmousedown="event.preventDefault()" onclick="chMnPick(\''+esc(x[0])+'\')">'+(x[0]==='الكل'?x[1]:'@'+esc(x[1]))+'</button>').join('');
+  if(!b){const c=$('#chComp');if(!c)return;b=document.createElement('div');b.id='chMnL';b.className='chmnl';c.insertBefore(b,c.firstChild)}
+  b.innerHTML=h}
+function chMnPick(u){const t=$('#chIn');if(!t)return;const p=t.selectionStart||t.value.length,v=t.value,a=v.slice(0,p).replace(/@([\w\u0600-\u06ff]*)$/,'@'+u+' ');t.value=a+v.slice(p);t.focus();t.setSelectionRange(a.length,a.length);chInput(t)}
+function chInput(t){CH.draft=t.value;chMnSug(t);t.style.height='auto';t.style.height=Math.min(t.scrollHeight,140)+'px';const c=$('#chComp');if(c)c.classList.toggle('has',!!t.value);
   const now=Date.now();if(t.value&&CH.at&&now-(CH.tw||0)>2500){CH.tw=now;const r=chRef('chat/typ/'+CH.at+'/'+S.user);r.set(exNow());r.onDisconnect().remove()}
   if(!t.value)chTypOff();clearTimeout(CH.tt);CH.tt=setTimeout(chTypOff,4000)}
 function chTypOff(){if(CH.at&&CH.tw){CH.tw=0;chRef('chat/typ/'+CH.at+'/'+S.user).remove()}}
@@ -2577,11 +2657,11 @@ function copySnip(id,b){const x=D.snips.find(s=>s.id===id);if(!x)return;
   const ok=()=>{if(b){const o=b.textContent;b.textContent='✔ اتنسخ';setTimeout(()=>{b.textContent=o},1500)}else toast('اتنسخ ✔')};
   const fb=()=>{const t=document.createElement('textarea');t.value=x.code;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();try{document.execCommand('copy');ok()}catch(e){toast('مقدرتش أنسخ')}t.remove()};
   if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(x.code).then(ok,fb);else fb()}
-  const ADM_H=['p:732f18a2be12538632e096c0bea2c9fb6dd44c575deddb3771f7e8974929ffa9'];
+  const ADM_H=[];
   const isAdm=()=>{const u=me();return !!(u&&u.adm&&!u.teacher)};
 function aS(){const st=Object.values(D.users).filter(u=>!u.teacher).sort((a,b)=>a.name.localeCompare(b.name));
   return (D.sessions.length?sessPicker():'')+`<div class="card"><h3>إدارة الطلاب (${st.length}) <button class="ghost sm" onclick="dbBackup()">💾 نسخة احتياطية</button></h3><input id="stSearch" value="${esc(S.sq||'')}" placeholder="🔍 ابحث عن طالب..." oninput="stFilter()" style="margin-bottom:10px"><table id="stTbl"><tr><th>الطالب</th><th>تعديل النقط</th><th>إدارة</th></tr>${st.map(u=>`<tr data-n="${esc(u.name)}"${stMatch(u.name)?'':' style="display:none"'}><td>${esc(u.name)} <b style="color:var(--ok)">(${pts(u)})</b></td><td>${ptsCell(u.name)}</td><td style="white-space:nowrap">${u.name===S.user?'<span class="mute">حسابك</span>':`<button class="ghost sm" onclick="renameStu('${u.name}')">✏️ الاسم</button> <button class="ghost sm" onclick="resetPw('${u.name}')">🔑 باسورد جديد</button> <button class="ghost sm" onclick="stUnits('${u.name}')">🔓 الوحدات</button> <button class="del sm" onclick="delStu('${u.name}')">🗑 حذف</button>`}</td></tr>`).join('')}</table></div>`}
-  const TCH_H=['s:5721c94becedd5015f62371297fed5b65cb2d410f923a8064e334f3d91312922','c:3006754402'];
+  const TCH_H=[];
   function tchOk(){if(!me()||!me().teacher)return Promise.resolve(true);return new Promise(res=>{
   const o=document.createElement('div');
   o.style.cssText='position:fixed;inset:0;z-index:10003;background:rgba(10,18,30,.6);display:flex;align-items:center;justify-content:center;padding:20px';
@@ -2589,7 +2669,7 @@ function aS(){const st=Object.values(D.users).filter(u=>!u.teacher).sort((a,b)=>
   document.body.appendChild(o);
   const i=o.querySelector('#tchPw'),done=v=>{o.remove();res(v)};
   i.readOnly=true;i.addEventListener('focus',()=>{i.readOnly=false});i.addEventListener('input',()=>{i.dataset.t=1});[0,60,300,900,2000].forEach(x=>setTimeout(()=>{if(i.isConnected&&!i.dataset.t)i.value=''},x));
-  const go=async()=>{const h=await hashOld('@tch',i.value);if(TCH_H.includes(h))done(true);else{done(false);toast('الباسورد غلط',1)}};
+  const go=async()=>{if(await reauthPw(i.value))done(true);else{done(false);toast('الباسورد غلط',1)}};
   o.querySelector('#tchOk').onclick=go;o.querySelector('#tchNo').onclick=()=>done(false);
   i.onkeydown=e=>{if(e.key==='Enter')go();if(e.key==='Escape')done(false)};
   i.focus()})}
@@ -2599,7 +2679,7 @@ function aS(){const st=Object.values(D.users).filter(u=>!u.teacher).sort((a,b)=>
   o.innerHTML='<div class="card" style="max-width:360px;width:100%;margin:0"><h3>باسورد الإدارة</h3><input id="admPw" type="password" autocomplete="off" placeholder="الباسورد"><div class="row" style="margin-top:12px"><button id="admOk">تأكيد</button><button id="admNo" class="ghost">إلغاء</button></div></div>';
   document.body.appendChild(o);
   const i=o.querySelector('#admPw'),done=v=>{o.remove();res(v)};
-  const go=async()=>{const h=await hashPw('@adm',i.value);if(ADM_H.includes(h))done(true);else{done(false);toast('الباسورد غلط')}};
+  const go=async()=>{done(false);toast('العملية دي للأدمن بس')};
   o.querySelector('#admOk').onclick=go;o.querySelector('#admNo').onclick=()=>done(false);
   i.onkeydown=e=>{if(e.key==='Enter')go();if(e.key==='Escape')done(false)};
   i.focus()})}
@@ -2626,7 +2706,29 @@ function newPwDlg(n){return new Promise(res=>{
   g('npOk').onclick=go;g('npNo').onclick=()=>done(null);
   o.onkeydown=e=>{if(e.key==='Enter')go();if(e.key==='Escape')done(null)};
   g('npA').focus()})}
-  async function resetPw(n){if(!(me()&&(me().teacher||isAdm())))return;const u=D.users[n];if(!u||u.teacher)return;
+  async function resetPw(n){
+  const m=me();if(!(m&&(m.teacher||isAdm())))return;const u=D.users[n];if(!u||u.teacher)return;
+  if(OFFLINE||navigator.onLine===false){toast('محتاج اتصال بالنت 📴',1);return}
+  const np=await newPwDlg(n);if(!np)return;
+  const db=firebase.database(),k=u.hn||n;let app=null;
+  try{
+    let g=1;try{g=+((await db.ref('gen/'+k).get()).val()||1)}catch(e){}
+    app=firebase.initializeApp(firebaseConfig,'sec'+Date.now());
+    const sa=app.auth();let nuid=null;
+    for(let t=0;t<4&&!nuid;t++){
+      g++;const e=await fbMailS(k,g),w=await hashPw('@fbs|'+k+'|'+g,np);
+      try{nuid=(await sa.createUserWithEmailAndPassword(e,w)).user.uid}
+      catch(x){if(!x||x.code!=='auth/email-already-in-use')throw x}}
+    if(!nuid)throw new Error('تعذر إنشاء الحساب');
+    const o={};o['gen/'+k]=g;o['bind/'+nuid]=n;if(u.uid&&u.uid!==nuid)o['bind/'+u.uid]=null;
+    o['quiz/users/'+n+'/uid']=nuid;o['quiz/users/'+n+'/pw']=null;
+    DB.saving=true;setTimeout(()=>{DB.saving=false},100);
+    await db.ref().update(o);
+    u.uid=nuid;delete u.pw;
+    toast('الباسورد اتغيّر ✅ الطالب يدخل بيه على طول');render()
+  }catch(x){console.warn('resetPw',x);toast('فشل تغيير الباسورد: '+(x&&(x.code||x.message)),1)}
+  finally{try{if(app)await app.delete()}catch(e){}}}
+  async function resetPwOld(n){if(!(me()&&(me().teacher||isAdm())))return;const u=D.users[n];if(!u||u.teacher)return;
   const np=await newPwDlg(n);if(!np)return;
   const h=await hashPw(u.hn||n,np);
   DB.saving=true;setTimeout(()=>{DB.saving=false},100);
@@ -4407,7 +4509,7 @@ function lrnCss(){if(document.getElementById('lrnCss'))return;const st=document.
   const show=(t,s)=>{if(go)return;const a=document.getElementById('app');if(!a)return;
     const btn=Date.now()-T0>15000,key=t+s+btn;if(key===last)return;last=key;
     a.innerHTML='<div class="ld" role="status"><div class="spn"></div><b>'+t+'</b><small>'+s+'</small>'+(btn?'<div style="display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap"><button onclick="location.reload()">🔄 إعادة المحاولة</button><button class="ghost" onclick="window.__bootGo()">⏭️ كمّل من غير اتصال</button></div>':'')+'</div>'};
-    window.__bootGo=async()=>{if(go)return;go=1;try{await authReady()}catch(e){}restore();render();DB.listen()};
+    window.__bootGo=async()=>{if(go)return;go=1;try{await authReady()}catch(e){}await restoreFix();restore();render();DB.listen()};
   (async()=>{
     show('بيحمّل…','بنجهّز كل حاجة، استنى لحظات');
     await DB.init();
