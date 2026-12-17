@@ -2892,7 +2892,7 @@ function bcSync(){
 function bcRecv(b){
   BC_CUR=b;
   if(!b||!b.text||b.id===BC_LAST)return;
-  if(!(S.user&&me()&&!me().teacher)||b.by===S.user)return;
+  if(!(S.user&&me()&&(!me().teacher||(b.to&&b.to[S.user])))||b.by===S.user)return;if(b.to&&!b.to[S.user]){BC_LAST=b.id;return}
   BC_LAST=b.id;
   const left=BC_MS-(Date.now()+BC_OFF-b.sentAt);
   if(left<=0)return;
@@ -2907,12 +2907,17 @@ function bcRecv(b){
 }
 const bcCountText=()=>{const tot=Object.values(D.users).filter(u=>!u.teacher).length,on=Object.keys(BC_P).length;return '🟢 متصل '+on+' من '+tot+' طالب'};
 function bcUpdateCnt(){const e=$('#bcCnt');if(e)e.textContent=bcCountText()}
-const bcCard=()=>`<div class="card"><h3>رسالة لشاشات الطلاب</h3><div class="row"><input id="bcIn" maxlength="120" style="flex:1;min-width:200px" placeholder="اكتب كلمة تظهر للطلاب 10 ثواني" value="${esc(BC_DRAFT)}" oninput="BC_DRAFT=this.value" onkeydown="if(event.key==='Enter')bcSend()"><button onclick="bcSend()">إرسال للطلاب</button></div></div>`;
+const bcCard=()=>`<div class="card"><h3>رسالة لشاشات الطلاب</h3><div class="row"><input id="bcIn" maxlength="120" style="flex:1;min-width:200px" placeholder="اكتب كلمة تظهر للطلاب 10 ثواني" value="${esc(BC_DRAFT)}" oninput="BC_DRAFT=this.value" onkeydown="if(event.key==='Enter')bcSend()"><button onclick="bcSend()">إرسال</button></div>${bcTo()}</div>`;
+let BC_TO={},BC_OPEN=false;
+function bcMsg(t){const to=Object.keys(BC_TO).filter(k=>BC_TO[k]),b={id:uid('b'),text:t,by:S.user,sentAt:firebase.database.ServerValue.TIMESTAMP};if(to.length){b.to={};to.forEach(k=>b.to[k]=true)}return b}
+function bcToUpd(){const e=$('#bcSum'),n=Object.keys(BC_TO).filter(k=>BC_TO[k]).length;if(e)e.textContent='👤 '+(n?'هتتبعت لـ '+n+' شخص بس':'اختار أشخاص معينين (من غير اختيار = الكل)')}
+function bcTo(){const L=Object.keys(D.users).filter(k=>D.users[k]&&k!==S.user).sort((a,b)=>chNm(a).localeCompare(chNm(b))),n=Object.keys(BC_TO).filter(k=>BC_TO[k]).length;
+  return '<details style="margin-top:8px"'+(BC_OPEN?' open':'')+' ontoggle="BC_OPEN=this.open"><summary class="mute" id="bcSum" style="cursor:pointer">👤 '+(n?'هتتبعت لـ '+n+' شخص بس':'اختار أشخاص معينين (من غير اختيار = الكل)')+'</summary><div style="max-height:180px;overflow:auto;margin-top:6px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px">'+L.map(k=>'<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" style="width:auto" '+(BC_TO[k]?'checked ':'')+'onchange="BC_TO[\''+k+'\']=this.checked;bcToUpd()">'+esc(chNm(k))+(D.users[k].teacher?' 🎓':D.users[k].adm?' 👑':'')+'</label>').join('')+'</div><button class="ghost sm" style="margin-top:6px" onclick="BC_TO={};render()">إلغاء الاختيار</button></details>'}
 function bcSend(){
   const i=$('#bcIn'),t=i.value.trim().slice(0,120);
   if(!t)return;
-  firebase.database().ref('broadcast').set({id:uid('b'),text:t,by:S.user,sentAt:firebase.database.ServerValue.TIMESTAMP})
-    .then(()=>{i.value='';BC_DRAFT='';toast('اتبعتت لكل الطلاب لمدة 10 ثواني ✅')})
+  firebase.database().ref('broadcast').set(bcMsg(t))
+  .then(()=>{const n=Object.keys(BC_TO).filter(k=>BC_TO[k]).length;i.value='';BC_DRAFT='';toast(n?'اتبعتت لـ '+n+' شخص لمدة 10 ثواني ✅':'اتبعتت لكل الطلاب لمدة 10 ثواني ✅');BC_TO={};render()})
     .catch(()=>toast('فشل الإرسال، راجع الـ Rules'));
 }
 let BC_I=null,BC_AC=null;
