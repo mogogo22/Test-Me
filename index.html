@@ -4616,17 +4616,19 @@ function exAiStop(){
   if(stop)stop.disabled=true;
 }
 
+
 async function exAiSolve(){
   if(EXAI.busy||!me()||!me().adm||me().teacher||!XL||!XG[XL])return;
 
   const e=EX[XL];
-  if(!e||!Array.isArray(e.qs)||!e.qs.length)return;
-
-  const key=String(lsGet('testme_ai_gkey','')||AI_KEY||'').trim();
-  if(!key){
-    toast('مفتاح Gemini غير موجود',1);
-    return;
+  if(!e||!Array.isArray(e.qs)||!e.qs.length){
+    toast('مفيش أسئلة متاحة',1);return;
   }
+
+  const key=String(AI_KEY||lsGet('testme_ai_gkey','')).trim();
+  if(!key){toast('مفتاح Gemini غير موجود',1);return}
+
+  if(EXAI.examId!==XL){EXAI.last='';EXAI.examId=XL}
 
   const questions=e.qs.map((q,i)=>({
     number:i+1,
@@ -4636,79 +4638,122 @@ async function exAiSolve(){
     marks:q.m
   }));
 
-  const prompt='حلّ أسئلة التدريب التالية بلغة Java فقط. حل كل سؤال بالترتيب. في الأسئلة البرمجية اكتب كود Java كاملًا. إذا احتاج الحل أكثر من Class، اكتب قبل كل كود: أنشئ Class جديد باسم [اسم الكلاس]، ثم ضع كود هذا الكلاس في كتلة Java مستقلة. لا تضع تعليقات داخل الأكواد. اشرح باختصار وظيفة كل كلاس. لا تستخدم Python أو JavaScript. في الاختيار من متعدد اذكر الإجابة الصحيحة، وفي النظري أجب باختصار ودقة. لا تخترع معلومات غير موجودة.\n\n'+JSON.stringify(questions);
+  const prompt='حلّ أسئلة هذا الامتحان التجريبي بالترتيب. أجب بالعربية المصرية المختصرة. في أسئلة البرمجة استخدم Java فقط. إذا احتاج الحل عدة Classes، اكتب قبل كل كود: أنشئ Class جديد باسم [اسم الكلاس]، ثم ضع كود هذا الكلاس كاملًا في كتلة Java منفصلة. اجعل أسماء الكلاسات مطابقة للكود، واذكر الكلاس الرئيسي أولًا، وأضف import المطلوبة. لا تضع تعليقات داخل الأكواد. لا تستخدم Python أو JavaScript. لا تضف مقدمات أو خاتمة. لا تتجاهل أي سؤال.\n\n'+JSON.stringify(questions);
 
   EXAI.busy=true;
   EXAI.controller=new AbortController();
 
-  const status=document.getElementById('exAiStatus');
   const run=document.getElementById('exAiRun');
   const stop=document.getElementById('exAiStop');
 
-  if(status)status.textContent='⏳ جاري العمل';
   if(run)run.disabled=true;
   if(stop)stop.disabled=false;
 
+  let answer='';
+  let completed=false;
+  let panel=document.getElementById('exAiAnswers');
+
+  if(!panel){
+    panel=document.createElement('div');
+    panel.id='exAiAnswers';
+    panel.style.cssText='position:fixed;top:68px;right:12px;z-index:10079;width:min(680px,calc(100vw - 24px));max-height:65vh;overflow:auto;padding:14px;background:var(--card,#fff);color:var(--text,#172033);border:1px solid var(--line,#ccd4df);border-radius:14px;box-shadow:0 8px 28px #0003;white-space:pre-wrap;line-height:1.8;direction:rtl';
+    document.body.appendChild(panel);
+  }
+
+  panel.textContent='';
+  panel.style.display='block';
+  EXAI.visible=true;
+
+  exAiStatus('جاري الاتصال بـ Gemini...');
+
+  const timeout=setTimeout(()=>{
+    if(EXAI.controller)EXAI.controller.abort();
+  },120000);
+
   try{
     const r=await fetch(
-      'https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(AI_MODEL)+':generateContent?key='+encodeURIComponent(key),
+      'https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(AI_MODEL)+':streamGenerateContent?alt=sse',
       {
         method:'POST',
         signal:EXAI.controller.signal,
-        headers:{'content-type':'application/json'},
+        headers:{
+          'content-type':'application/json',
+          'x-goog-api-key':key
+        },
         body:JSON.stringify({
           systemInstruction:{
             parts:[{
-              text:'أنت مساعد متخصص في Java. استخدم Java حصراً في الحلول البرمجية. افصل الكلاسات عند الحاجة، واذكر اسم كل كلاس بوضوح. لا تضع تعليقات داخل الأكواد.'
+              text:'أنت مساعد تعليمي لامتحان تجريبي خاص بالأدمن. أجب بالعربية المصرية. كل حلول البرمجة بلغة Java حصراً. عند تعدد الكلاسات، افصل كل كلاس في كتلة كود مستقلة واكتب اسمه بوضوح قبل الكود. لا تضع تعليقات داخل الأكواد.'
             }]
           },
           contents:[{role:'user',parts:[{text:prompt}]}],
-          generationConfig:{temperature:0.25,maxOutputTokens:8192}
+          generationConfig:{maxOutputTokens:4096}
         })
       }
     );
 
-    const data=await r.json();
-    if(!r.ok)throw new Error(data?.error?.message||('HTTP '+r.status));
-
-    const answer=(data.candidates||[])[0]?.content?.parts?.map(x=>x.text||'').join('')||'';
-    if(!answer)throw new Error('لم يتم إرجاع إجابة');
-
-    if(EX[XL]?.st==='ended'){
-      EXAI.last='';
-      return;
+    if(!r.ok){
+      const err=await r.text();
+      throw new Error('HTTP '+r.status+': '+err.slice(0,500));
     }
+
+    if(!r.body)throw new Error('المتصفح لا يدعم استقبال الرد المباشر');
+
+    const reader=r.body.getReader();
+    const decoder=new TextDecoder();
+    let buffer='';
+
+    while(true){
+      const {value,done}=await reader.read();
+      if(done)break;
+
+      buffer+=decoder.decode(value,{stream:true});
+      const events=buffer.split('\n\n');
+      buffer=events.pop()||'';
+
+      for(const event of events){
+        const line=event.split('\n').find(x=>x.startsWith('data:'));
+        if(!line)continue;
+
+        const raw=line.slice(5).trim();
+        if(!raw||raw==='[DONE]')continue;
+
+        let chunk;
+        try{chunk=JSON.parse(raw)}catch(e){continue}
+
+        const parts=chunk.candidates?.[0]?.content?.parts||[];
+        for(const part of parts){
+          if(typeof part.text==='string')answer+=part.text;
+        }
+
+        if(answer){
+          panel.textContent=answer;
+          panel.scrollTop=panel.scrollHeight;
+          exAiStatus('جاري كتابة الإجابة... وصل '+answer.length+' حرف');
+        }
+      }
+    }
+
+    if(!answer)throw new Error('Gemini لم يرجع أي إجابة');
 
     EXAI.last=answer;
+    completed=true;
+    exAiStatus('اكتمل الحل بنجاح');
 
-    // عرض النتيجة في مساحة مستقلة عند الحاجة
-    let result=document.getElementById('exAiResult');
-    if(!result){
-      result=document.createElement('div');
-      result.id='exAiResult';
-      result.style.cssText='position:fixed;top:70px;right:12px;z-index:10079;max-width:min(700px,90vw);max-height:65vh;overflow:auto;padding:14px;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:12px;white-space:pre-wrap;direction:rtl;box-shadow:0 5px 25px #0003';
-      document.body.appendChild(result);
-    }
-
-    result.textContent=answer;
-result.style.display='block';
-
-const view=document.getElementById('exAiView');
-if(view)view.style.display='block';
-
-if(status)status.textContent='✅ اكتمل';
-
-}catch(err){
-    if(err.name!=='AbortError'){
-      console.error('Gemini Error:',err);
-      if(status)status.textContent='❌ فشل الاتصال';
-      toast('خطأ Gemini: '+err.message,1);
+  }catch(err){
+    if(err.name==='AbortError'){
+      exAiStatus('تم إيقاف العملية أو انتهت مهلة الانتظار');
+    }else{
+      exAiStatus('فشل: '+err.message);
+      toast('فشل الاتصال: '+err.message,1);
     }
   }finally{
+    clearTimeout(timeout);
     EXAI.busy=false;
     EXAI.controller=null;
     if(run)run.disabled=false;
     if(stop)stop.disabled=true;
+    if(completed)exAiStatus('اكتمل الحل · محفوظ مؤقتًا');
   }
 }
 
