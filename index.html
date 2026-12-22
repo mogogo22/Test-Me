@@ -4622,7 +4622,7 @@ async function exAiSolve(){
   const e=EX[XL];
   if(!e||!Array.isArray(e.qs)||!e.qs.length)return;
 
-  const key=String(AI_KEY||lsGet('testme_ai_gkey','')).trim();
+  const key=String(lsGet('testme_ai_gkey','')||AI_KEY||'').trim();
   if(!key){
     toast('مفتاح Gemini غير موجود',1);
     return;
@@ -4698,10 +4698,11 @@ if(view)view.style.display='block';
 
 if(status)status.textContent='✅ اكتمل';
 
-  }catch(err){
+}catch(err){
     if(err.name!=='AbortError'){
+      console.error('Gemini Error:',err);
       if(status)status.textContent='❌ فشل الاتصال';
-      toast('فشل الاتصال بمساعد الذكاء الاصطناعي',1);
+      toast('خطأ Gemini: '+err.message,1);
     }
   }finally{
     EXAI.busy=false;
