@@ -51,7 +51,7 @@ function toggleTheme(){var n=curTheme()==='dark'?'light':'dark';document.documen
 :root{--bg:#eef2f6;--card:#fff;--ink:#1b2a41;--mute:#5d6b82;--line:#d8e0ea;--java:#e08a1e;--java-d:#b86d0f;--ok:#1f9d6b;--okbg:#e3f6ee;--bad:#d64550;--badbg:#fdeaec;--code:#16202e;--codeink:#e6edf5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1722;--card:#18222f;--ink:#e6edf5;--mute:#93a1b5;--line:#2a3646;--okbg:#12362a;--badbg:#3a1a1f;--code:#0b121b}}
 :root[data-theme="dark"]{--bg:#0f1722;--card:#18222f;--ink:#e6edf5;--mute:#93a1b5;--line:#2a3646;--okbg:#12362a;--badbg:#3a1a1f;--code:#0b121b}
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-user-select:text;user-select:text}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Cairo',Tahoma,Arial,sans-serif;line-height:1.7}
 textarea,input{-webkit-user-select:text;user-select:text}
@@ -1078,12 +1078,12 @@ async function donGoOld(){
 
 /* ============ حماية ضد الغش (للردع فقط، مش حماية مطلقة) ============ */
 const GUARD=true; // خليها false وانت بتطوّر عشان تقدر تفتح الـ DevTools
-const lockedFor=()=>GUARD&&!(S.user&&me()&&me().teacher);
-document.addEventListener('contextmenu',e=>e.preventDefault(),true);
+const lockedFor=()=>false;
+// القائمة المختصرة متاحة.
 document.addEventListener('keydown',e=>{if(!lockedFor())return;const c=e.code,m=e.ctrlKey||e.metaKey;
   const bad=e.key==='F12'||c==='F12'||(m&&e.shiftKey&&['KeyI','KeyJ','KeyC','KeyK','KeyE','KeyM'].includes(c))||(m&&['KeyU','KeyS','KeyP'].includes(c))||((e.metaKey||e.ctrlKey)&&e.altKey&&['KeyI','KeyJ','KeyC','KeyU'].includes(c));
   if(bad){e.preventDefault();e.stopPropagation()}},true);
-['copy','cut','dragstart'].forEach(ev=>document.addEventListener(ev,e=>{if(!e.target.closest||!e.target.closest('textarea,input'))e.preventDefault()}));
+// تم السماح بالنسخ والقص والسحب في جميع أنحاء البرنامج.
 ['log','warn','error','info','debug','table','dir','clear'].forEach(m=>{try{console[m]=function(){}}catch(e){}});
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'@media print{body{display:none!important}}'}));
 let devOpen=false;
@@ -2460,9 +2460,9 @@ function repView(){const u=me();const ans=D.questions.filter(q=>u.answers[q.id])
 /* ===== مساعد الشرح (AI) - للمدرس بس ===== */
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'.ai-out{line-height:1.9;user-select:text;-webkit-user-select:text}.ai-out h3{margin:16px 0 6px;color:var(--java)}.aili{padding-inline-start:14px}.aicode{background:var(--code);color:var(--codeink);border-radius:10px;padding:12px 14px;margin:6px 0 10px;overflow-x:auto;direction:ltr;text-align:left;font-family:"Fira Code",Consolas,monospace;font-size:13.5px;line-height:1.6;white-space:pre;user-select:text;-webkit-user-select:text}.ai-out code.code{background:var(--bg);padding:1px 6px;border-radius:6px;direction:ltr;unicode-bidi:embed}'}));
 const AI_MODEL='gemini-3.8-flash';
-const AI_KEY='AQ.Ab8RN6JWLYFfkyZY0QFh1BT0tdNKK1FEazA_td-zh1hV67GQ7g';
+const AI_KEY='AQ.Ab8RN6IyfZoQDs0VMt1n_ELL1GcBNXmAcSTHO6DQ-npkeH8Ygw';
 const AI={file:null,name:'',ask:'',out:lsGet('testme_ai_out',''),busy:false,ac:null,codes:[]};
-const AI_SYS='إنت مساعد لمدرس برمجة (Java) في مدرسة مصرية. بتشرح بالعامية المصرية البسيطة والودودة، وبتسيب المصطلحات التقنية والأكواد بالإنجليزي. الأكواد دايمًا جوه code blocks (```java). متخترعش معلومات مش موجودة في الملف، ولو شريحة صورة مش واضحة قول كده صراحة.';
+const AI_SYS='أنت مساعد ذكاء اصطناعي متخصص في البرمجة بلغة Java فقط. يجب أن تكون جميع الحلول والأمثلة والأكواد بلغة Java حصراً. ممنوع استخدام Python أو JavaScript أو أي لغة برمجة أخرى. اكتب الأكواد كاملة وقابلة للتشغيل، واستخدم public class Main عند الحاجة. لا تكتب أي تعليقات داخل الأكواد. اشرح باللغة العربية المصرية البسيطة.';
 const AI_PROMPT='اقرأ ملف البريزنتيشن ده كله (النص والصور والأكواد) وطلّعلي بالترتيب ده:\n## 1) الخلاصة في كام سطر\n## 2) أهم النقاط (مجمّعة بالموضوع مش شريحة شريحة، ومعاها رقم الشريحة لو مفيد)\n## 3) كل الأكواد اللي في الملف: لكل كود اكتبه كامل، وبعده شرحه سطر بسطر بالمصري، وإيه الناتج لو بيطبع حاجة\n## 4) أمثلة إضافية بسيطة (2 أو 3) من عندك على نفس الأفكار بنفس مستوى الطلاب: كود كامل يتشغل (public class Main) وشرحه. استخدم بس: int/double/String/boolean/char ومصفوفات، if/for/while، دوال static، Scanner و JOptionPane، وكلاسات عادية و ArrayList، ومتستخدمش lambda ولا enum ولا record عشان تشتغل في محرر الفصل.\n## 5) أخطاء شائعة بيقع فيها الطلاب في الموضوع ده\n## 6) من 3 لـ 5 أسئلة أسألها للطلاب في الآخر ومعاها إجاباتها\nاختصر وركّز على اللي المدرس محتاج يشرحه.';
 function aiMd(t){AI.codes=[];return String(t).split('```').map((p,i)=>{
   if(i%2){const nl=p.indexOf('\n'),code=(nl<0?p:p.slice(nl+1)).replace(/\n$/,''),n=AI.codes.push(code)-1;
@@ -3137,7 +3137,19 @@ function exSaveB(){const b=XB;if(!b.title.trim())return alert('اكتب اسم �
   Promise.all([exRef('exams/'+id).update({id,title:b.title.trim(),total:b.total,dur:b.dur,maxLeave:b.maxLeave||0,qs,st:b.st||'draft',created:b.created||Date.now()}),exRef('exkeys/'+id).set(keys)]).then(()=>{XB=null;toast('✅ اتحفظ الامتحان');render()}).catch(e=>alert('فشل الحفظ: '+(e&&e.message)))}
 function exEdit(id){const e=EX[id];XB={id,st:e.st,created:e.created,title:e.title,total:e.total,dur:e.dur,maxLeave:e.maxLeave||0,manual:true,qs:e.qs.map((q,i)=>({t:q.t,x:q.x,m:q.m,o:q.t==='mcq'?[...q.o,'','',''].slice(0,Math.max(4,q.o.length)):undefined,a:q.t==='mcq'?+((EXK[id]||{})[i]||0):0}))};render()}
 async function exStart(id){if(Object.values(EX).some(e=>e.st==='live'))return alert('فيه امتحان شغال دلوقتي. أنهيه الأول.');if(!await ask('تبدأ الامتحان دلوقتي؟ شاشات كل الطلاب هتتقفل عليه فورًا.'))return;S.xs=id;exRef('exams/'+id).update({st:'live',start:exNow()})}
-async function exStop(id){if(!await ask('تنهي الامتحان لكل الطلاب دلوقتي؟'))return;exRef('exams/'+id).update({st:'ended',end:exNow()})}
+async async function exStop(id){
+  if(!await ask('تنهي الامتحان لكل الطلاب دلوقتي؟'))return;
+
+  if(id===XL){
+    exAiStop();
+    EXAI.last='';
+    const result=document.getElementById('exAiResult');
+    if(result)result.remove();
+    exAiClose();
+  }
+
+  exRef('exams/'+id).update({st:'ended',end:exNow()});
+}
 async function exDel(id){if(!await ask('تمسح الامتحان وكل إجابات الطلاب؟ مش هينفع تتراجع.'))return;await dbBackup('before-del-exam');exRef('exams/'+id).remove();exRef('exsub/'+id).remove();exRef('exkeys/'+id).remove();if(S.xs===id)S.xs=null}
 function exG(id,n,i,v,max){v=Math.min(Math.max(+v||0,0),max);EXS[id]=EXS[id]||{};const s=EXS[id][n]=EXS[id][n]||{};s.g=s.g||{};s.g[i]=v;exRef('exsub/'+id+'/'+n+'/g/'+i).set(v);const t=$('#xtot');if(t)t.textContent=exScore(EX[id],EXK[id]||{},s).t}
 function exGrade(id,n){const e=EX[id],K=EXK[id]||{},s=(EXS[id]||{})[n]||{},a=s.a||{};
@@ -4438,7 +4450,7 @@ function lrnHtml(){if(LRN.v==='unit')return lrnUnitHtml();if(LRN.v==='map')retur
    +lrnStepHtml(s)+'<div class="lnbot">'+lrnBar(s)+'</div>'}
 function learnView(){lrnCss();return '<div class="ln" id="lrnroot">'+lrnHtml()+'</div>'}
 function lrnCss(){if(document.getElementById('lrnCss'))return;const st=document.createElement('style');st.id='lrnCss';st.textContent=`
-.ln{max-width:640px;margin:0 auto}.ln *{box-sizing:border-box}
+.ln{max-width:640px;margin:0 auto}.ln *{box-sizing:border-box;-webkit-user-select:text;user-select:text}
 .lnhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.lnxp{margin-inline-start:auto;font-weight:800;background:var(--okbg);color:var(--ok);padding:5px 14px;border-radius:999px}
 .lnunit{display:flex;align-items:center;gap:12px;border-radius:14px;padding:14px 16px;color:#fff;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 65%,#000));margin:12px 0}
 .lnpath{display:flex;flex-direction:column;align-items:center;gap:14px;padding:6px 0 22px}.lnstep{display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;max-width:150px;text-align:center}
@@ -4508,6 +4520,191 @@ function lrnCss(){if(document.getElementById('lrnCss'))return;const st=document.
 @keyframes lnbeat{50%{transform:scale(1.06)}}@keyframes lnbounce{0%{transform:scale(.6)}50%{transform:scale(1.2)}100%{transform:scale(1)}}@keyframes lnbreak{30%{transform:scale(1.5) rotate(-15deg)}60%{transform:scale(.7) rotate(12deg)}}
 @media (prefers-reduced-motion:reduce){.ln *{animation:none!important}}
 @media(max-width:480px){.lnmt{grid-template-columns:1fr}.ln button.lnbox{width:56px}}`;document.head.appendChild(st)}
+/* ===== مساعد الامتحان التجريبي للأدمن فقط: Ctrl+E ===== */
+
+const EXAI={busy:false,controller:null,last:'',visible:false};
+
+function exAiClose(){
+  const x=document.getElementById('exAiPanel');
+  if(x)x.remove();
+  EXAI.visible=false;
+}
+
+function exAiOpen(){
+  if(!me()||!me().adm||me().teacher||!XL||!XG[XL])return;
+
+  const old=document.getElementById('exAiPanel');
+  if(old){
+    EXAI.visible=!EXAI.visible;
+    old.style.display=EXAI.visible?'flex':'none';
+    return;
+  }
+
+  const e=EX[XL];
+  if(!e||!Array.isArray(e.qs)||!e.qs.length){
+    toast('مفيش أسئلة متاحة',1);
+    return;
+  }
+
+  const p=document.createElement('div');
+  p.id='exAiPanel';
+  p.style.cssText='position:fixed;top:12px;right:12px;z-index:10080;display:flex;align-items:center;gap:9px;padding:9px 12px;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:14px;box-shadow:0 5px 25px #0003;direction:ltr';
+
+  p.innerHTML=`
+  <span id="exAiStatus" style="font-size:12px;color:var(--mute)">جاهز</span>
+  <button id="exAiRun" title="بدء المساعد" style="width:42px;height:42px;border:0;border-radius:11px;background:#16a34a;color:white;font-size:20px;cursor:pointer">▶</button>
+  <button id="exAiStop" title="إيقاف المساعد" style="width:42px;height:42px;border:0;border-radius:11px;background:#dc3545;color:white;font-size:20px;cursor:pointer" disabled>■</button>
+  <button id="exAiView" title="عرض الحل" style="display:none;width:42px;height:42px;border:0;border-radius:11px;background:#2563eb;color:white;font-size:20px;cursor:pointer">◉</button>
+`;
+
+  document.body.appendChild(p);
+  EXAI.visible=true;
+
+  document.getElementById('exAiRun').onclick=exAiSolve;
+  document.getElementById('exAiStop').onclick=exAiStop;
+  document.getElementById('exAiView').onclick=exAiToggleResult;
+}
+function exAiToggleResult(){
+  if(!EXAI.last){
+    toast('لا توجد نتيجة محفوظة',1);
+    return;
+  }
+
+  let result=document.getElementById('exAiResult');
+
+  if(!result){
+    result=document.createElement('div');
+    result.id='exAiResult';
+    result.style.cssText='position:fixed;top:70px;right:12px;z-index:10079;max-width:min(700px,90vw);max-height:65vh;overflow:auto;padding:14px;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:12px;white-space:pre-wrap;direction:rtl;box-shadow:0 5px 25px #0003';
+    document.body.appendChild(result);
+    result.textContent=EXAI.last;
+    return;
+  }
+
+  result.style.display=result.style.display==='none'?'block':'none';
+}
+function exAiStop(){
+  if(EXAI.controller)EXAI.controller.abort();
+  EXAI.controller=null;
+  EXAI.busy=false;
+
+  const status=document.getElementById('exAiStatus');
+  const run=document.getElementById('exAiRun');
+  const stop=document.getElementById('exAiStop');
+
+  if(status)status.textContent='تم الإيقاف';
+  if(run)run.disabled=false;
+  if(stop)stop.disabled=true;
+}
+
+async function exAiSolve(){
+  if(EXAI.busy||!me()||!me().adm||me().teacher||!XL||!XG[XL])return;
+
+  const e=EX[XL];
+  if(!e||!Array.isArray(e.qs)||!e.qs.length)return;
+
+  const key=String(AI_KEY||lsGet('testme_ai_gkey','')).trim();
+  if(!key){
+    toast('مفتاح Gemini غير موجود',1);
+    return;
+  }
+
+  const questions=e.qs.map((q,i)=>({
+    number:i+1,
+    type:q.t==='mcq'?'اختيار من متعدد':q.t==='code'?'عملي برمجي':'نظري',
+    question:String(q.x||''),
+    choices:q.t==='mcq'?(q.o||[]):undefined,
+    marks:q.m
+  }));
+
+  const prompt='حلّ أسئلة التدريب التالية بلغة Java فقط. حل كل سؤال بالترتيب. في الأسئلة البرمجية اكتب كود Java كاملًا. إذا احتاج الحل أكثر من Class، اكتب قبل كل كود: أنشئ Class جديد باسم [اسم الكلاس]، ثم ضع كود هذا الكلاس في كتلة Java مستقلة. لا تضع تعليقات داخل الأكواد. اشرح باختصار وظيفة كل كلاس. لا تستخدم Python أو JavaScript. في الاختيار من متعدد اذكر الإجابة الصحيحة، وفي النظري أجب باختصار ودقة. لا تخترع معلومات غير موجودة.\n\n'+JSON.stringify(questions);
+
+  EXAI.busy=true;
+  EXAI.controller=new AbortController();
+
+  const status=document.getElementById('exAiStatus');
+  const run=document.getElementById('exAiRun');
+  const stop=document.getElementById('exAiStop');
+
+  if(status)status.textContent='⏳ جاري العمل';
+  if(run)run.disabled=true;
+  if(stop)stop.disabled=false;
+
+  try{
+    const r=await fetch(
+      'https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(AI_MODEL)+':generateContent?key='+encodeURIComponent(key),
+      {
+        method:'POST',
+        signal:EXAI.controller.signal,
+        headers:{'content-type':'application/json'},
+        body:JSON.stringify({
+          systemInstruction:{
+            parts:[{
+              text:'أنت مساعد متخصص في Java. استخدم Java حصراً في الحلول البرمجية. افصل الكلاسات عند الحاجة، واذكر اسم كل كلاس بوضوح. لا تضع تعليقات داخل الأكواد.'
+            }]
+          },
+          contents:[{role:'user',parts:[{text:prompt}]}],
+          generationConfig:{temperature:0.25,maxOutputTokens:8192}
+        })
+      }
+    );
+
+    const data=await r.json();
+    if(!r.ok)throw new Error(data?.error?.message||('HTTP '+r.status));
+
+    const answer=(data.candidates||[])[0]?.content?.parts?.map(x=>x.text||'').join('')||'';
+    if(!answer)throw new Error('لم يتم إرجاع إجابة');
+
+    if(EX[XL]?.st==='ended'){
+      EXAI.last='';
+      return;
+    }
+
+    EXAI.last=answer;
+
+    // عرض النتيجة في مساحة مستقلة عند الحاجة
+    let result=document.getElementById('exAiResult');
+    if(!result){
+      result=document.createElement('div');
+      result.id='exAiResult';
+      result.style.cssText='position:fixed;top:70px;right:12px;z-index:10079;max-width:min(700px,90vw);max-height:65vh;overflow:auto;padding:14px;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:12px;white-space:pre-wrap;direction:rtl;box-shadow:0 5px 25px #0003';
+      document.body.appendChild(result);
+    }
+
+    result.textContent=answer;
+result.style.display='block';
+
+const view=document.getElementById('exAiView');
+if(view)view.style.display='block';
+
+if(status)status.textContent='✅ اكتمل';
+
+  }catch(err){
+    if(err.name!=='AbortError'){
+      if(status)status.textContent='❌ فشل الاتصال';
+      toast('فشل الاتصال بمساعد الذكاء الاصطناعي',1);
+    }
+  }finally{
+    EXAI.busy=false;
+    EXAI.controller=null;
+    if(run)run.disabled=false;
+    if(stop)stop.disabled=true;
+  }
+}
+
+function exAiCopy(){
+  if(!EXAI.last)return toast('لا توجد نتائج',1);
+  copyTxt(EXAI.last);
+}
+
+document.addEventListener('keydown',function(ev){
+  if(ev.ctrlKey&&!ev.shiftKey&&!ev.altKey&&String(ev.key).toLowerCase()==='e'&&me()&&me().adm&&!me().teacher&&XL&&XG[XL]){
+    ev.preventDefault();
+    exAiOpen();
+  }
+});
+
+
 /* ===== 🎮 آخر الوحدة ===== */
 (function boot(){
   let go=0,last='';const T0=Date.now(),wait=ms=>new Promise(r=>setTimeout(r,ms));
