@@ -601,6 +601,7 @@ tr.mg td{animation:mgrow 6s linear infinite}
 <div id="bcOv"><div id="bcText"></div><div id="bcCd"></div></div>
 <style>#shOv{position:fixed;inset:0;z-index:10000;display:none;background:#000;align-items:center;justify-content:center}#shOv.show{display:flex}#shOv,#shOv *{cursor:none!important;user-select:none}#shVid{width:100%;height:100%;object-fit:contain;background:#000;pointer-events:none}#shHint{position:absolute;bottom:0;left:0;right:0;z-index:2;display:none;text-align:center;background:rgba(214,69,80,.92);color:#fff;font-weight:800;padding:12px;font-size:18px}#shMsg{position:absolute;color:#fff;font-weight:800;font-size:clamp(18px,3vw,28px);text-align:center;padding:20px}</style>
 <div id="shOv"><div id="shMsg">⏳ بيتم الاتصال بشاشة المدرس…</div><video id="shVid" autoplay playsinline muted></video><div id="shHint">⌨️ اضغط أي زرار مرة واحدة عشان الشاشة تتكبر</div></div>
+<script>window.addEventListener('error',e=>{const b=document.querySelector('#app .ld b');if(b&&e.message)b.textContent='❌ خطأ في السطر '+e.lineno+': '+e.message});</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script>
@@ -647,7 +648,6 @@ const DB={
 /* الصق هنا الكونفج من Firebase (Project settings ← Your apps) */
 const firebaseConfig={apiKey:"AIzaSyAH2JxP5Z3Trfuvda2Vx2ppLiFCXrB-EjI",authDomain:"test-me-fd64f.firebaseapp.com",databaseURL:"https://test-me-fd64f-default-rtdb.europe-west1.firebasedatabase.app",projectId:"test-me-fd64f"};
 firebase.initializeApp(firebaseConfig);
-try{firebase.database().INTERNAL.forceLongPolling()}catch(e){console.warn('longpoll',e)}
 try{firebase.database().INTERNAL.forceLongPolling()}catch(e){console.warn('longpoll',e)}
 let D={users:{},sessions:[],questions:[],challenges:[],snips:[]};
 const S={user:null,tab:'quiz',sid:null,qi:-1,lsec:null,tsid:null};
@@ -3137,7 +3137,9 @@ function exSaveB(){const b=XB;if(!b.title.trim())return alert('اكتب اسم �
   Promise.all([exRef('exams/'+id).update({id,title:b.title.trim(),total:b.total,dur:b.dur,maxLeave:b.maxLeave||0,qs,st:b.st||'draft',created:b.created||Date.now()}),exRef('exkeys/'+id).set(keys)]).then(()=>{XB=null;toast('✅ اتحفظ الامتحان');render()}).catch(e=>alert('فشل الحفظ: '+(e&&e.message)))}
 function exEdit(id){const e=EX[id];XB={id,st:e.st,created:e.created,title:e.title,total:e.total,dur:e.dur,maxLeave:e.maxLeave||0,manual:true,qs:e.qs.map((q,i)=>({t:q.t,x:q.x,m:q.m,o:q.t==='mcq'?[...q.o,'','',''].slice(0,Math.max(4,q.o.length)):undefined,a:q.t==='mcq'?+((EXK[id]||{})[i]||0):0}))};render()}
 async function exStart(id){if(Object.values(EX).some(e=>e.st==='live'))return alert('فيه امتحان شغال دلوقتي. أنهيه الأول.');if(!await ask('تبدأ الامتحان دلوقتي؟ شاشات كل الطلاب هتتقفل عليه فورًا.'))return;S.xs=id;exRef('exams/'+id).update({st:'live',start:exNow()})}
+async function exStop(id){
   if(!await ask('تنهي الامتحان لكل الطلاب دلوقتي؟'))return;
+
   if(id===XL){
     exAiStop();
     EXAI.last='';
@@ -3145,7 +3147,9 @@ async function exStart(id){if(Object.values(EX).some(e=>e.st==='live'))return al
     if(result)result.remove();
     exAiClose();
   }
+
   exRef('exams/'+id).update({st:'ended',end:exNow()});
+}
 async function exDel(id){if(!await ask('تمسح الامتحان وكل إجابات الطلاب؟ مش هينفع تتراجع.'))return;await dbBackup('before-del-exam');exRef('exams/'+id).remove();exRef('exsub/'+id).remove();exRef('exkeys/'+id).remove();if(S.xs===id)S.xs=null}
 function exG(id,n,i,v,max){v=Math.min(Math.max(+v||0,0),max);EXS[id]=EXS[id]||{};const s=EXS[id][n]=EXS[id][n]||{};s.g=s.g||{};s.g[i]=v;exRef('exsub/'+id+'/'+n+'/g/'+i).set(v);const t=$('#xtot');if(t)t.textContent=exScore(EX[id],EXK[id]||{},s).t}
 function exGrade(id,n){const e=EX[id],K=EXK[id]||{},s=(EXS[id]||{})[n]||{},a=s.a||{};
@@ -4579,6 +4583,25 @@ function exAiToggleResult(){
 
   result.style.display=result.style.display==='none'?'block':'none';
 }
+function exAiToggleResult(){
+  if(!EXAI.last){
+    toast('لا توجد نتيجة محفوظة',1);
+    return;
+  }
+
+  let result=document.getElementById('exAiResult');
+
+  if(!result){
+    result=document.createElement('div');
+    result.id='exAiResult';
+    result.style.cssText='position:fixed;top:70px;right:12px;z-index:10079;max-width:min(700px,90vw);max-height:65vh;overflow:auto;padding:14px;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:12px;white-space:pre-wrap;direction:rtl;box-shadow:0 5px 25px #0003';
+    document.body.appendChild(result);
+    result.textContent=EXAI.last;
+    return;
+  }
+
+  result.style.display=result.style.display==='none'?'block':'none';
+}
 function exAiStop(){
   if(EXAI.controller)EXAI.controller.abort();
   EXAI.controller=null;
@@ -4712,7 +4735,7 @@ document.addEventListener('keydown',function(ev){
     show('بيحمّل…','بنجهّز كل حاجة، استنى لحظات');
     await DB.init();
     while(!go){
-      if(OFFLINE){show('مفيش اتصال بالسيرفر دلوقتي 📴','بنحاول تاني تلقائياً…');await wait(3000);await DB.init();continue}
+      if(OFFLINE){show('مفيش اتصال بالسيرفر دلوقتي 📴','بنحاول تاني تلقائياً…');await wait(8000);await DB.init();continue}
       if(BC_ONLINE){window.__bootGo();return}
       show('بيتّصل بالسيرفر…','لحظات');await wait(400);
     }
